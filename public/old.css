@@ -1,0 +1,44 @@
+/* Only loaded by older browsers, mostly TVs: no grid, variables, clamp or gap. */
+.old body{background:#14213d;color:#f2f6fa;min-height:100vh}
+.old body.day{background:#cddfeb;color:#14213d}
+.old .soft,.old .wait,.old .link{color:#b4c3da}.old .day .soft,.old .day .wait,.old .day .link{color:#445878}
+.old h1{font-size:60px}
+.old .go{background:#ffc65c;color:#1b1f33}.old .day .go{background:#a81e32;color:#fff}
+.old .plain{border-color:#6f82ab;color:inherit}
+.old :focus{outline:4px solid #ffc65c}.old .day :focus{outline-color:#a81e32}
+.old input[type=text],.old input[type=password],.old .pick,.old .modes button,.old .step button{background:#1d2d52;border-color:#3a4c74;color:#f2f6fa}
+.old .day .pick{background:#eaf3f8;border-color:#9db6c8;color:#14213d}
+.old .pick[aria-pressed=true],.old .modes button[aria-pressed=true]{background:#ffc65c;color:#1b1f33;border-color:#ffc65c}
+.old .day .pick[aria-pressed=true]{background:#a81e32;color:#fff}
+.old .phone{padding:14px 18px 0}
+.old .phone main>*{margin-bottom:20px}
+.old .stack>*,.old .picks>*,.old .votes li,.old label,.old form>*{display:block;width:100%;margin-bottom:12px}
+.old .pick{display:flex}.old .pick i,.old .people i{margin-right:10px}
+.old .avatars button{display:inline-block;width:12%;padding:6px 0}.old .avatars button[aria-pressed=true]{border-color:#ffc65c}
+.old .modes button{width:32%;margin-right:1%}
+.old .people li,.old .set{border-top:1px solid #6f82ab}
+.old .sw{border-color:#6f82ab;background:#1d2d52}.old .sw::after{background:#b4c3da}.old .sw[aria-checked=true]{background:#ffc65c}.old .sw[aria-checked=true]::after{background:#1b1f33}
+.old .street{background:linear-gradient(transparent 0,transparent 90%,#dfe9f3 90%)}
+.old .street svg{height:100px}
+
+.old .tv{display:flex;flex-direction:column;height:100vh;min-height:0;overflow:hidden}
+.old .tv header{flex:none;padding:2.4vh 3vw 0;font-size:3vh}
+.old .tv .right>*{margin-left:2vw}
+.old .tv .time{font-size:6vh}
+.old .tv main{flex:1 1 0px;padding:1vh 3vw}
+.old .tv main>div,.old .tv main>ul{margin-right:3vw}
+.old .tv h1{font-size:13vh}
+.old .tv .narr{font-size:4.2vh;max-width:60vw;margin-top:2vh}
+.old .tv .wait{font-size:3vh;margin-top:2vh}
+.old .tv .code4{font-size:13vh}
+.old .tv .votes{font-size:3vh;flex:0 1 34vw}
+.old .tv .votes li{margin-bottom:1.4vh}.old .tv .votes b,.old .tv .votes span{display:block}
+.old .tv.crowd .votes li{display:inline-block;width:48%;vertical-align:top}
+.old .tv main>div.join{width:50vh;margin-right:0}.old .join .qr svg{width:46.8vh;height:46.8vh}
+.old .tv .street{flex:none;padding:0 2vw;background:linear-gradient(transparent 0,transparent 62%,#dfe9f3 62%)}
+.old .tv .street:empty{height:14vh}
+.old .tv .day .street,.old .day .tv .street{background:linear-gradient(transparent 0,transparent 62%,#fff 62%)}
+.old .tv .street .h{display:block;width:150px;flex:0 1 150px;margin:0 .3vw}
+.old .tv .street .h svg{height:22vh;max-height:none}
+.old .tv .street .nm{font-size:2.6vh}.old .tv .street .rl{font-size:2vh;min-height:2.4vh}
+.old .veil{top:0;left:0;right:0;bottom:0;background:#14213d;display:block;padding-top:15vh}.old .veil>*{margin-bottom:3vh}

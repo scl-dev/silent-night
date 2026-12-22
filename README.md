@@ -1,0 +1,45 @@
+# Silent Night
+
+Werewolves, Mafia and Traitors for the family. Everyone plays on their own phone, and the app is the narrator.
+
+## Put it on Vercel (free account, about 10 minutes)
+
+1. Sign in at vercel.com, go to **vercel.com/drop** and drop in `silent-night.zip`. Name the project and select **Deploy**.
+2. Open the project, go to **Storage**, and add **Upstash for Redis** (the free plan is fine). Connect it to this project. This is where games are kept.
+3. Redeploy so the project picks up the storage: **Deployments**, the menu beside the latest one, **Redeploy**.
+4. Open the project's main address (`your-project.vercel.app`) and start a game. Share that address, not the longer one with random letters in it, which asks people to log in to Vercel.
+
+Optional: under **Settings > Environment Variables**, add `FAMILY_PASSWORD` and redeploy. Only people who know it can start new games. Joining still needs just the game code.
+
+## Or run it on a laptop
+
+1. Install Node.js (version 20 or newer) from nodejs.org.
+2. Unzip this folder, open a terminal in it and run `node laptop.js`.
+3. Open the address it prints. Phones must be on the same wifi. If they can't connect, allow Node through the laptop's firewall. Guest wifi often blocks this too.
+
+## Playing
+
+- **With a TV:** open the site in the TV's browser. It opens a game and shows a QR code. On a laptop, select **Use this as the big screen**.
+- The first person to scan the code is the host, who picks the game and starts it. The host plays like everyone else.
+- Select **Turn on sound** on the big screen to hear the story. No secrets appear on it.
+- **Without a TV:** select **Start a new game** on a phone and send the link round.
+- Everyone chooses a name and PIN. The same name and PIN gets them back in on any phone.
+- At night everyone taps a name, so nobody can tell who has a special role.
+- 4 players minimum, 24 maximum. It's best with 7 or more.
+- Sharing a phone: **This phone > Switch player**.
+- If someone wanders off, the host has **Pause**, **Move on** and **Remove** under **Host controls**.
+
+Games are deleted after two days without play on Vercel.
+
+## Versions
+
+The version number is at the bottom left of the big screen, on the home page, and under **This phone** on a phone.
+
+- **1.6** Colours stay right when a phone browser forces dark mode. Clearer steps for showing a game on a TV.
+- **1.5** Shows the version number.
+- **1.4** Chime works on older TVs. Test sound button.
+- **1.3** Works on older TVs.
+- **1.2** The TV opens its own game and shows a QR code.
+- **1.1** First version.
+
+QR code library: Kazuhiko Arase (MIT). Fonts: Grenze Gotisch and Alegreya Sans (SIL Open Font License).

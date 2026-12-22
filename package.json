@@ -1,0 +1,2 @@
+{ "name": "silent-night", "version": "1.6.0", "private": true, "description": "Werewolves, Mafia and Traitors for the family",
+  "scripts": { "start": "node laptop.js" }, "engines": { "node": ">=20" } }
