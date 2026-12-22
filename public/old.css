@@ -42,3 +42,8 @@
 .old .tv .street .h svg{height:22vh;max-height:none}
 .old .tv .street .nm{font-size:2.6vh}.old .tv .street .rl{font-size:2vh;min-height:2.4vh}
 .old .veil{top:0;left:0;right:0;bottom:0;background:#14213d;display:block;padding-top:15vh}.old .veil>*{margin-bottom:3vh}
+.old .tv .lob h1{font-size:10vh}.old .tv .lob .narr{margin-top:1vh}
+.old .tvgo{margin-top:1.6vh}.old .tvgo .modes{display:block}.old .tvgo .modes button{width:auto;margin-right:1vw;padding:1.6vh 1.4vw;font-size:3.8vh}
+.old .tvgo .go,.old .tv .again{width:auto;padding:1.6vh 2vw;font-size:3.4vh}.old .tv .again{margin-top:3vh}.old .tv .plain{font-size:2.6vh}
+.old .day .modes button{color:#14213d}
+.tvgo .go,.old .tvgo .go{background:#2f8f6b;color:#fff}

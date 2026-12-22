@@ -20,7 +20,8 @@ Optional: under **Settings > Environment Variables**, add `FAMILY_PASSWORD` and 
 ## Playing
 
 - **With a TV:** open the site in the TV's browser. It opens a game and shows a QR code. On a laptop, select **Use this as the big screen**.
-- The first person to scan the code is the host, who picks the game and starts it. The host plays like everyone else.
+- The TV that opened the game has buttons to choose the game, start, pause and play again.
+- The first person to scan the code is the host. Their phone has the detailed settings and controls, and they play like everyone else. Pass the job on with **Make host** on the phone, or **Change host** on the TV.
 - Select **Turn on sound** on the big screen to hear the story. No secrets appear on it.
 - **Without a TV:** select **Start a new game** on a phone and send the link round.
 - Everyone chooses a name and PIN. The same name and PIN gets them back in on any phone.
@@ -35,6 +36,7 @@ Games are deleted after two days without play on Vercel.
 
 The version number is at the bottom left of the big screen, on the home page, and under **This phone** on a phone.
 
+- **1.9** The TV can choose the game, start, pause and play again. The host can be changed before the game starts.
 - **1.8** Nobody can work out roles from who is tapping. Nights run on a timer, everyone taps throughout, and everyone checks their card each morning.
 - **1.7** Recorded narrator on TVs, which have no voice of their own.
 - **1.6** Colours stay right when a phone browser forces dark mode. Clearer steps for showing a game on a TV.

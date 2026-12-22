@@ -127,3 +127,11 @@ details>*+*{margin-top:12px}
 a.plain{display:block;text-align:center;color:inherit;text-decoration:none}
 .ask{min-height:2.8em}
 .status{min-height:2.8em}
+.tv .lob h1{font-size:clamp(44px,10vh,130px)}
+.tv .lob .narr{margin-top:1vh}
+.tvgo{display:flex;gap:1.4vw;margin-top:1.6vh;align-items:stretch}
+.tvgo .modes button{padding:1.6vh 1.6vw;font-size:clamp(20px,3.8vh,46px)}
+.tvgo .go,.tv .again{width:auto;padding:1.6vh 2.4vw;font-size:clamp(20px,3.4vh,40px)}
+.tv .again{margin-top:3vh}
+.tv .plain{font-size:clamp(16px,2.4vh,28px)}
+.tvgo .go,.old .tvgo .go{background:#2f8f6b;color:#fff}

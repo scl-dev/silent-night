@@ -6,7 +6,9 @@ const q = new URLSearchParams(location.search);
 const AV = ['🎅', '🤶', '⛄', '🦌', '🧝', '🐧', '🎄', '🎁', '⭐', '🔔', '🕯️', '🧦', '🍪', '🦃', '🥧', '🍷', '🐑', '🫏', '🐈', '🐕', '🦉', '🦊', '🐻', '👑'];
 const mem = { get() { try { return JSON.parse(localStorage.getItem('silent-night')) || {}; } catch { return {}; } }, set(o) { try { localStorage.setItem('silent-night', JSON.stringify(o)); } catch { } } };
 let me = mem.get(), V = null, got = 0, screen = 'home', needPass = false, avatar = AV[Math.floor(Math.random() * AV.length)];
-let tvCode = (q.get('tv') || '').toUpperCase(), changed = Date.now();
+let tvCode = (q.get('tv') || '').toUpperCase(), tvKey, changed = Date.now();
+const savedTv = () => { try { return JSON.parse(localStorage.getItem('silent-night-tv')) || {}; } catch { return {}; } };
+if (tvCode && savedTv().room === tvCode) tvKey = savedTv().tv;
 const isTV = /SMART-?TV|SmartHub|Tizen.*TV|Web0S|BRAVIA|GoogleTV|HbbTV|\bAFT/i.test(navigator.userAgent), wide = () => innerWidth >= 900;
 let base = location.origin, sound = false, spokenSeq = null, open = {}, failing = 0;
 
@@ -27,7 +29,7 @@ async function poll() {
   if (!room) return;
   polling = true;
   try {
-    const j = await api({ op: 'poll', room, token: tvCode ? undefined : me.token, v: V ? V.v : undefined });
+    const j = await api({ op: 'poll', room, token: tvCode ? undefined : me.token, tv: tvCode ? tvKey : undefined, v: V ? V.v : undefined });
     failing = 0;
     if (!j.same) { changed = Date.now(); take(j.view); }
   } catch (e) {
@@ -43,18 +45,18 @@ function take(v) {
   if (spokenSeq !== v.seq) { const first = spokenSeq === null; spokenSeq = v.seq; if (!first || v.phase !== 'lobby') narrate(); }
 }
 async function send(op, extra) {
-  try { const j = await api({ op, room: me.room, token: me.token, seq: V.seq, ...extra }); if (j.view) take(j.view); }
-  catch (e) { toast(e.net || !e.message ? 'That didn’t go through. Try again.' : e.message); if (e.kicked) leave(); render(); }
+  try { const j = await api({ op, ...(tvCode ? { room: tvCode, tv: tvKey } : { room: me.room, token: me.token }), seq: V.seq, ...extra }); if (j.view) take(j.view); }
+  catch (e) { toast(e.net || !e.message ? 'That didn’t go through. Try again.' : e.message); if (e.kicked && !tvCode) leave(); render(); }
 }
 // A TV or laptop opens its own empty game and shows the QR code. A refresh goes back to the same one.
 async function openTv(fresh) {
-  let code = '';
-  try { const o = JSON.parse(localStorage.getItem('silent-night-tv')); if (!fresh && o && Date.now() - o.at < 6 * 36e5) code = o.room; } catch { }
+  const o = savedTv(); let code = '', key;
+  if (!fresh && o.room && o.tv && Date.now() - o.at < 6 * 36e5) { code = o.room; key = o.tv; }
   try { if (code) await api({ op: 'poll', room: code }); } catch { code = ''; }
   try {
-    if (!code) code = (await api({ op: 'open' })).room;
-    try { localStorage.setItem('silent-night-tv', JSON.stringify({ room: code, at: Date.now() })); } catch { }
-    tvCode = code; V = null; last = ''; spokenSeq = null; changed = Date.now(); history.replaceState(null, '', '/?tv=' + code); wake(); clearTimeout(pollT); poll();
+    if (!code) { const j = await api({ op: 'open' }); code = j.room; key = j.tv; }
+    try { localStorage.setItem('silent-night-tv', JSON.stringify({ room: code, tv: key, at: Date.now() })); } catch { }
+    tvCode = code; tvKey = key; V = null; last = ''; spokenSeq = null; changed = Date.now(); history.replaceState(null, '', '/?tv=' + code); wake(); clearTimeout(pollT); poll();
   } catch (e) { toast(e.message); screen = 'home'; tvCode = ''; render(); }
 }
 function leave() { me = {}; mem.set(me); V = null; screen = 'home'; render(); }
@@ -172,8 +174,8 @@ function lobby(v) {
   return `<h1>${h ? 'Your game' : 'You’re in'}</h1>
   <p class="narr">Join at <b>${esc(base.replace(/^https?:\/\//, ''))}</b> with the code <b style="letter-spacing:.12em">${v.code}</b></p>
   ${h ? `<div class="stack"><button class="plain" data-do="share">Send the link</button>${wide() ? `<a class="plain" href="/?tv=${v.code}" target="_blank" rel="noopener">Open the big screen</a>` : ''}</div>
-  <p class="soft">To show this game on a TV or laptop, open the same address there. If it shows a different code, choose <b>Show a different game</b> and enter ${v.code}.</p>
-  <h2>Which game?</h2><div class="modes">${[['werewolf', 'Werewolves'], ['mafia', 'Mafia'], ['traitors', 'Traitors']].map(([k, l]) => `<button data-mode="${k}" aria-pressed="${st.mode === k}">${l}</button>`).join('')}</div>` : `<h2>${v.title}</h2>`}
+  ${v.hasTv ? '' : `<p class="soft">To show this game on a TV or laptop, open the same address there. If it shows a different code, choose <b>Show a different game</b> and enter ${v.code}.</p>`}
+  <h2>Which game?</h2><div class="modes">${GAMES.map(([k, l]) => `<button data-mode="${k}" aria-pressed="${st.mode === k}">${l}</button>`).join('')}</div>` : `<h2>${v.title}</h2>`}
   <p>${RULES[st.mode]}</p>
   ${h ? `<details data-keep="set"><summary>Game settings</summary>
     ${stepper('evil', v.names.evil, `${v.suggested} suggested for ${Math.max(4, n)} players`, st.evil || 'Auto')}
@@ -185,8 +187,8 @@ function lobby(v) {
     ${sw('ghosts', 'Let the dead see everything', 'Turn off if they can’t keep a secret')}
   </details>` : ''}
   <h2>${n} ${n === 1 ? 'player' : 'players'}</h2>
-  <ul class="people">${v.players.map(p => `<li><i>${esc(p.avatar)}</i>${esc(p.name)}<span class="end">${p.id === v.hostId ? 'Host' : h ? `<button class="link" data-kick="${p.id}">Remove</button>` : ''}</span></li>`).join('')}</ul>
-  ${h ? `<button class="go" data-host="start" ${n < 4 ? 'disabled' : ''}>${n < 4 ? `Need ${4 - n} more to start` : 'Start the game'}</button>` : `<p class="note">Waiting for ${esc(nm(v.hostId))} to start.</p>`}`;
+  <ul class="people">${v.players.map(p => `<li><i>${esc(p.avatar)}</i>${esc(p.name)}<span class="end">${p.id === v.hostId ? 'Host' : h ? `<button class="link" data-mk="${p.id}">Make host</button> &nbsp; <button class="link" data-kick="${p.id}">Remove</button>` : ''}</span></li>`).join('')}</ul>
+  ${h ? `<button class="go" data-host="start" ${n < 4 ? 'disabled' : ''}>${n < 4 ? `Need ${4 - n} more to start` : 'Start the game'}</button>` : `<p class="note">Waiting for ${esc(nm(v.hostId))} to start${v.hasTv ? ', or anyone can press Start on the big screen' : ''}.</p>`}`;
 }
 function card(v) {
   const c = v.me.card; if (!c) return '';
@@ -230,18 +232,28 @@ function phone(v) {
     ${v.quiz ? `<ul class="votes">${v.quiz.map(x => `<li><span>${esc(x.q)}</span><b>${esc(x.a)}</b><span class="soft">${x.right} of ${x.of} got it</span></li>`).join('')}</ul>` : ''}
     ${voteList(v)}
     <p class="soft">${esc(waiting(v) || readyCount(v))}</p>
-    ${over ? (v.me.host ? '<button class="go" data-host="lobby">Play again</button>' : '<p class="soft">The host can start another game.</p>') + (v.awards.length ? `<ul class="votes">${v.awards.map(a => `<li><b>${a[0]}: ${esc(a[1])}</b><span class="soft">${a[2]}</span></li>`).join('')}</ul>` : '') : ''}
+    ${over ? (v.me.host ? '<button class="go" data-host="lobby">Play again</button>' : `<p class="soft">${v.hasTv ? 'Press Play again on the big screen for another game.' : 'The host can start another game.'}</p>`) + (v.awards.length ? `<ul class="votes">${v.awards.map(a => `<li><b>${a[0]}: ${esc(a[1])}</b><span class="soft">${a[2]}</span></li>`).join('')}</ul>` : '') : ''}
     <ul class="people">${v.players.map(p => `<li><i>${esc(p.avatar)}</i><span class="${p.alive ? '' : 'out'}">${esc(p.name)}</span><span class="end">${esc(p.role || (p.alive ? '' : 'Out'))}</span></li>`).join('')}</ul>`;
   return `<div class="phone"><header><span>${v.phase === 'lobby' ? '' : esc(me_.avatar + ' ' + me_.name)}</span><span>${v.settings.mode === 'traitors' && v.pot ? v.pot + ' coins &nbsp; ' : ''}${timer()}</span></header><main>${body}${hostUI(v)}</main>${street(v.players)}</div>`;
 }
 let qrFor = '', qrSvg = '';
 function qr(url) { if (qrFor !== url) { const c = qrcode(0, 'M'); c.addData(url); c.make(); qrSvg = c.createSvgTag({ scalable: true, margin: 0 }); qrFor = url; } return qrSvg; }
 let tvReady = false;
+const GAMES = [['werewolf', 'Werewolves'], ['mafia', 'Mafia'], ['traitors', 'Traitors']];
+function tvLine(v) {
+  const n = v.players.length, st = v.settings;
+  if (!n) return 'The first person to join is the host.';
+  const host = `${esc(nm(v.hostId))} is the host.${v.tv && n > 1 ? ' <button class="link" data-nexthost>Change host</button>' : ''}`;
+  if (n < 4) return `${n} here so far. You need at least 4. ${host}`;
+  const evil = st.evil || v.suggested, extra = st.mode === 'traitors' ? [] : ['seer', 'doctor', 'hunter', 'jester'].filter(k => st[k]).map(k => v.names[k]);
+  return `${n} players: ${[evil + ' ' + (evil === 1 ? { werewolf: 'Werewolf', mafia: 'Mafioso', traitors: 'Traitor' }[st.mode] : v.names.evil)].concat(extra).join(', ')}. ${host}`;
+}
 function tv(v) {
   const lob = v.phase === 'lobby', link = `${base}/?g=${v.code}`;
-  const main = lob ? `<div><h1>${v.players.length ? esc(v.title) : "Join the game"}</h1><p class="narr">Scan with your phone, or go to<br><b>${esc(base.replace(/^https?:\/\//, ''))}</b> and enter</p><p class="code4">${v.code}</p><p class="wait">${!v.players.length ? 'The first person to join is the host.' : `${v.players.length} here so far. ` + (v.players.length < 4 ? 'You need at least 4.' : `${esc(nm(v.hostId))} can start when everyone’s in.`)} <button class="link" data-do="other">Show a different game</button></p></div><div class="join"><div class="qr">${qr(link)}</div></div>`
-    : `<div><h1>${esc(heading(v))}</h1><p class="narr">${esc(v.narr)}</p><p class="wait">${esc(waiting(v) || readyCount(v))}</p></div>${voteList(v)}${v.quiz ? `<ul class="votes">${v.quiz.map(x => `<li><span class="soft">${esc(x.q)}</span><b>${esc(x.a)}</b></li>`).join('')}</ul>` : ''}${v.awards && v.awards.length ? `<ul class="votes">${v.awards.map(a => `<li><b>${a[0]}: ${esc(a[1])}</b><span class="soft">${a[2]}</span></li>`).join('')}</ul>` : ''}`;
-  return `<div class="tv ${v.players.length > 12 ? 'crowd' : ''}"><header><span>${lob ? 'Silent Night' : `Game ${v.code}${v.settings.mode === 'traitors' ? ` &nbsp; Pot: ${v.pot} coins` : ''}`}</span><span class="right">${tvReady && !lob ? '' : `<button class="plain" data-do="tvstart">${tvReady ? 'Test sound' : 'Turn on sound'}</button>`}${timer()}</span></header><main>${main}</main>${street(v.players, true)}<p class="ver tvver">Version ${VERSION}</p></div>`;
+  const main = lob ? `<div class="lob"><h1>${v.players.length && !v.tv ? esc(v.title) : 'Join the game'}</h1><p class="narr">Scan with your phone, or go to<br><b>${esc(base.replace(/^https?:\/\//, ''))}</b> and enter</p><p class="code4">${v.code}</p>${v.tv ? `<div class="tvgo"><div class="modes">${GAMES.map(([k, l]) => `<button data-mode="${k}" aria-pressed="${v.settings.mode === k}">${l}</button>`).join('')}</div><button class="go" data-host="start" ${v.players.length < 4 ? 'disabled' : ''}>${v.players.length < 4 ? `Need ${4 - v.players.length} more` : 'Start'}</button></div>` : ''}
+    <p class="wait">${tvLine(v)} <button class="link" data-do="other">Show a different game</button></p></div><div class="join"><div class="qr">${qr(link)}</div></div>`
+    : `<div><h1>${esc(heading(v))}</h1><p class="narr">${esc(v.narr)}</p><p class="wait">${esc(waiting(v) || readyCount(v))}</p>${v.tv && v.phase === 'over' ? '<button class="go again" data-host="lobby">Play again</button>' : ''}</div>${voteList(v)}${v.quiz ? `<ul class="votes">${v.quiz.map(x => `<li><span class="soft">${esc(x.q)}</span><b>${esc(x.a)}</b></li>`).join('')}</ul>` : ''}${v.awards && v.awards.length ? `<ul class="votes">${v.awards.map(a => `<li><b>${a[0]}: ${esc(a[1])}</b><span class="soft">${a[2]}</span></li>`).join('')}</ul>` : ''}`;
+  return `<div class="tv ${v.players.length > 12 ? 'crowd' : ''}"><header><span>${lob ? 'Silent Night' : `Game ${v.code}${v.settings.mode === 'traitors' ? ` &nbsp; Pot: ${v.pot} coins` : ''}`}</span><span class="right">${tvReady && !lob ? '' : `<button class="plain" data-do="tvstart">${tvReady ? 'Test sound' : 'Turn on sound'}</button>`}${v.tv && !lob && v.phase !== 'over' ? `<button class="plain" data-host="pause">${v.paused ? 'Resume' : 'Pause'}</button>` : ''}${timer()}</span></header><main>${main}</main>${street(v.players, true)}<p class="ver tvver">Version ${VERSION}</p></div>`;
 }
 
 let last = '';
@@ -293,6 +305,7 @@ app.addEventListener('click', async e => {
     const val = d.step === 'pace' ? PACES[Math.min(3, Math.max(0, PACES.indexOf(s.pace) + by))] : d.step === 'talk' ? Math.min(15, Math.max(1, s.talk + by)) : Math.min(8, Math.max(0, s.evil + by));
     return send('host', { do: 'settings', set: { [d.step]: val } });
   }
+  if ('nexthost' in d) { const ps = V.players, i = ps.findIndex(p => p.id === V.hostId); return send('host', { do: 'sethost', id: ps[(i + 1) % ps.length].id }); }
   if (d.kick) { if (confirm(`Remove ${nm(d.kick)} from the game?`)) send('host', { do: 'remove', id: d.kick }); return; }
   if (d.mk) { if (confirm(`Make ${nm(d.mk)} the host?`)) send('host', { do: 'sethost', id: d.mk }); return; }
   if (d.host) { if (d.host === 'lobby' && V.phase !== 'over' && !confirm('Abandon this game and go back to the start?')) return; return send('host', { do: d.host }); }
@@ -317,7 +330,9 @@ window.addEventListener('keyup', cover);
 
 (async () => {
   if (q.get('g')) { const g = q.get('g').toUpperCase(); if (me.room !== g) { me = {}; } screen = 'join'; }
-  if (isTV && !tvCode && !q.get('g') && !me.room) { openTv(); } else render();
+  // Games this screen opened before 1.9 have no TV buttons, so start a new one.
+  const outdated = tvCode && savedTv().room === tvCode && !savedTv().tv;
+  if (outdated || (isTV && !tvCode && !q.get('g') && !me.room)) { tvCode = ''; await openTv(); } else render();
   if (/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)) try { const j = await (await fetch('/api/lan')).json(); if (j.url) base = j.url; } catch { }
   poll(); wake();
 })();

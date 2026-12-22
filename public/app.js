@@ -92,7 +92,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
     }
     return to.concat(ar || Array.prototype.slice.call(from));
 };
-var VERSION = '1.8';
+var VERSION = '1.9';
 var $ = function (s) { return document.querySelector(s); }, app = $('#app');
 var esc = function (t) { return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]); }); };
 var q = new URLSearchParams(location.search);
@@ -107,7 +107,15 @@ var mem = { get: function () { try {
     }
     catch (_a) { } } };
 var me = mem.get(), V = null, got = 0, screen = 'home', needPass = false, avatar = AV[Math.floor(Math.random() * AV.length)];
-var tvCode = (q.get('tv') || '').toUpperCase(), changed = Date.now();
+var tvCode = (q.get('tv') || '').toUpperCase(), tvKey, changed = Date.now();
+var savedTv = function () { try {
+    return JSON.parse(localStorage.getItem('silent-night-tv')) || {};
+}
+catch (_a) {
+    return {};
+} };
+if (tvCode && savedTv().room === tvCode)
+    tvKey = savedTv().tv;
 var isTV = /SMART-?TV|SmartHub|Tizen.*TV|Web0S|BRAVIA|GoogleTV|HbbTV|\bAFT/i.test(navigator.userAgent), wide = function () { return innerWidth >= 900; };
 var base = location.origin, sound = false, spokenSeq = null, open = {}, failing = 0;
 function api(body) {
@@ -156,7 +164,7 @@ function poll() {
                     _a.label = 1;
                 case 1:
                     _a.trys.push([1, 3, , 4]);
-                    return [4 /*yield*/, api({ op: 'poll', room: room, token: tvCode ? undefined : me.token, v: V ? V.v : undefined })];
+                    return [4 /*yield*/, api({ op: 'poll', room: room, token: tvCode ? undefined : me.token, tv: tvCode ? tvKey : undefined, v: V ? V.v : undefined })];
                 case 2:
                     j = _a.sent();
                     failing = 0;
@@ -210,7 +218,7 @@ function send(op, extra) {
             switch (_a.label) {
                 case 0:
                     _a.trys.push([0, 2, , 3]);
-                    return [4 /*yield*/, api(__assign({ op: op, room: me.room, token: me.token, seq: V.seq }, extra))];
+                    return [4 /*yield*/, api(__assign(__assign(__assign({ op: op }, (tvCode ? { room: tvCode, tv: tvKey } : { room: me.room, token: me.token })), { seq: V.seq }), extra))];
                 case 1:
                     j = _a.sent();
                     if (j.view)
@@ -219,7 +227,7 @@ function send(op, extra) {
                 case 2:
                     e_2 = _a.sent();
                     toast(e_2.net || !e_2.message ? 'That didn’t go through. Try again.' : e_2.message);
-                    if (e_2.kicked)
+                    if (e_2.kicked && !tvCode)
                         leave();
                     render();
                     return [3 /*break*/, 3];
@@ -231,17 +239,16 @@ function send(op, extra) {
 // A TV or laptop opens its own empty game and shows the QR code. A refresh goes back to the same one.
 function openTv(fresh) {
     return __awaiter(this, void 0, void 0, function () {
-        var code, o, _a, e_3;
+        var o, code, key, _a, j, e_3;
         return __generator(this, function (_b) {
             switch (_b.label) {
                 case 0:
+                    o = savedTv();
                     code = '';
-                    try {
-                        o = JSON.parse(localStorage.getItem('silent-night-tv'));
-                        if (!fresh && o && Date.now() - o.at < 6 * 36e5)
-                            code = o.room;
+                    if (!fresh && o.room && o.tv && Date.now() - o.at < 6 * 36e5) {
+                        code = o.room;
+                        key = o.tv;
                     }
-                    catch (_c) { }
                     _b.label = 1;
                 case 1:
                     _b.trys.push([1, 4, , 5]);
@@ -260,14 +267,17 @@ function openTv(fresh) {
                     if (!!code) return [3 /*break*/, 7];
                     return [4 /*yield*/, api({ op: 'open' })];
                 case 6:
-                    code = (_b.sent()).room;
+                    j = _b.sent();
+                    code = j.room;
+                    key = j.tv;
                     _b.label = 7;
                 case 7:
                     try {
-                        localStorage.setItem('silent-night-tv', JSON.stringify({ room: code, at: Date.now() }));
+                        localStorage.setItem('silent-night-tv', JSON.stringify({ room: code, tv: key, at: Date.now() }));
                     }
-                    catch (_d) { }
+                    catch (_c) { }
                     tvCode = code;
+                    tvKey = key;
                     V = null;
                     last = '';
                     spokenSeq = null;
@@ -473,10 +483,10 @@ var RULES = {
 };
 function lobby(v) {
     var st = v.settings, h = v.me.host, n = v.players.length, t = st.mode === 'traitors';
-    return "<h1>".concat(h ? 'Your game' : 'You’re in', "</h1>\n  <p class=\"narr\">Join at <b>").concat(esc(base.replace(/^https?:\/\//, '')), "</b> with the code <b style=\"letter-spacing:.12em\">").concat(v.code, "</b></p>\n  ").concat(h ? "<div class=\"stack\"><button class=\"plain\" data-do=\"share\">Send the link</button>".concat(wide() ? "<a class=\"plain\" href=\"/?tv=".concat(v.code, "\" target=\"_blank\" rel=\"noopener\">Open the big screen</a>") : '', "</div>\n  <p class=\"soft\">To show this game on a TV or laptop, open the same address there. If it shows a different code, choose <b>Show a different game</b> and enter ").concat(v.code, ".</p>\n  <h2>Which game?</h2><div class=\"modes\">").concat([['werewolf', 'Werewolves'], ['mafia', 'Mafia'], ['traitors', 'Traitors']].map(function (_a) {
+    return "<h1>".concat(h ? 'Your game' : 'You’re in', "</h1>\n  <p class=\"narr\">Join at <b>").concat(esc(base.replace(/^https?:\/\//, '')), "</b> with the code <b style=\"letter-spacing:.12em\">").concat(v.code, "</b></p>\n  ").concat(h ? "<div class=\"stack\"><button class=\"plain\" data-do=\"share\">Send the link</button>".concat(wide() ? "<a class=\"plain\" href=\"/?tv=".concat(v.code, "\" target=\"_blank\" rel=\"noopener\">Open the big screen</a>") : '', "</div>\n  ").concat(v.hasTv ? '' : "<p class=\"soft\">To show this game on a TV or laptop, open the same address there. If it shows a different code, choose <b>Show a different game</b> and enter ".concat(v.code, ".</p>"), "\n  <h2>Which game?</h2><div class=\"modes\">").concat(GAMES.map(function (_a) {
         var _b = __read(_a, 2), k = _b[0], l = _b[1];
         return "<button data-mode=\"".concat(k, "\" aria-pressed=\"").concat(st.mode === k, "\">").concat(l, "</button>");
-    }).join(''), "</div>") : "<h2>".concat(v.title, "</h2>"), "\n  <p>").concat(RULES[st.mode], "</p>\n  ").concat(h ? "<details data-keep=\"set\"><summary>Game settings</summary>\n    ".concat(stepper('evil', v.names.evil, "".concat(v.suggested, " suggested for ").concat(Math.max(4, n), " players"), st.evil || 'Auto'), "\n    ").concat(t ? '' : sw('seer', v.names.seer, 'Checks one person each night') + sw('doctor', v.names.doctor, 'Protects one person each night') + sw('hunter', v.names.hunter, 'Takes someone down with them') + sw('jester', 'Jester', 'Wins by getting voted out'), "\n    ").concat(stepper('talk', 'Talking time', 'You can all skip ahead when ready', st.talk + ' min'), "\n    ").concat(stepper('pace', 'Other timers', 'Voting, night and so on', { brisk: 'Brisk', normal: 'Normal', relaxed: 'Relaxed', none: 'Off' }[st.pace]), "\n    ").concat(sw('gentle', 'Peaceful first night', 'Nobody is out before they’ve played'), "\n    ").concat(sw('reveal', 'Reveal identities', 'Show who someone was when they go'), "\n    ").concat(sw('ghosts', 'Let the dead see everything', 'Turn off if they can’t keep a secret'), "\n  </details>") : '', "\n  <h2>").concat(n, " ").concat(n === 1 ? 'player' : 'players', "</h2>\n  <ul class=\"people\">").concat(v.players.map(function (p) { return "<li><i>".concat(esc(p.avatar), "</i>").concat(esc(p.name), "<span class=\"end\">").concat(p.id === v.hostId ? 'Host' : h ? "<button class=\"link\" data-kick=\"".concat(p.id, "\">Remove</button>") : '', "</span></li>"); }).join(''), "</ul>\n  ").concat(h ? "<button class=\"go\" data-host=\"start\" ".concat(n < 4 ? 'disabled' : '', ">").concat(n < 4 ? "Need ".concat(4 - n, " more to start") : 'Start the game', "</button>") : "<p class=\"note\">Waiting for ".concat(esc(nm(v.hostId)), " to start.</p>"));
+    }).join(''), "</div>") : "<h2>".concat(v.title, "</h2>"), "\n  <p>").concat(RULES[st.mode], "</p>\n  ").concat(h ? "<details data-keep=\"set\"><summary>Game settings</summary>\n    ".concat(stepper('evil', v.names.evil, "".concat(v.suggested, " suggested for ").concat(Math.max(4, n), " players"), st.evil || 'Auto'), "\n    ").concat(t ? '' : sw('seer', v.names.seer, 'Checks one person each night') + sw('doctor', v.names.doctor, 'Protects one person each night') + sw('hunter', v.names.hunter, 'Takes someone down with them') + sw('jester', 'Jester', 'Wins by getting voted out'), "\n    ").concat(stepper('talk', 'Talking time', 'You can all skip ahead when ready', st.talk + ' min'), "\n    ").concat(stepper('pace', 'Other timers', 'Voting, night and so on', { brisk: 'Brisk', normal: 'Normal', relaxed: 'Relaxed', none: 'Off' }[st.pace]), "\n    ").concat(sw('gentle', 'Peaceful first night', 'Nobody is out before they’ve played'), "\n    ").concat(sw('reveal', 'Reveal identities', 'Show who someone was when they go'), "\n    ").concat(sw('ghosts', 'Let the dead see everything', 'Turn off if they can’t keep a secret'), "\n  </details>") : '', "\n  <h2>").concat(n, " ").concat(n === 1 ? 'player' : 'players', "</h2>\n  <ul class=\"people\">").concat(v.players.map(function (p) { return "<li><i>".concat(esc(p.avatar), "</i>").concat(esc(p.name), "<span class=\"end\">").concat(p.id === v.hostId ? 'Host' : h ? "<button class=\"link\" data-mk=\"".concat(p.id, "\">Make host</button> &nbsp; <button class=\"link\" data-kick=\"").concat(p.id, "\">Remove</button>") : '', "</span></li>"); }).join(''), "</ul>\n  ").concat(h ? "<button class=\"go\" data-host=\"start\" ".concat(n < 4 ? 'disabled' : '', ">").concat(n < 4 ? "Need ".concat(4 - n, " more to start") : 'Start the game', "</button>") : "<p class=\"note\">Waiting for ".concat(esc(nm(v.hostId)), " to start").concat(v.hasTv ? ', or anyone can press Start on the big screen' : '', ".</p>"));
 }
 function card(v) {
     var c = v.me.card;
@@ -515,7 +525,7 @@ function hostUI(v) {
 }
 function phone(v) {
     var me_ = v.players.find(function (p) { return p.id === v.me.id; }), over = v.phase === 'over';
-    var body = v.phase === 'lobby' ? lobby(v) : "<h1>".concat(esc(heading(v)), "</h1><p class=\"narr\">").concat(esc(v.narr), "</p>\n    ").concat(!me_.alive && !over ? "<p class=\"note\">You\u2019re out".concat(v.me.ghost ? ', so you can see everyone’s identity below. Not a word.' : '. Not a word to the living.', "</p>") : '', "\n    ").concat(over ? '' : card(v)).concat(promptUI(v), "\n    ").concat(v.paused ? '<p class="note">The host has paused the game.</p>' : '', "\n    ").concat(v.quiz ? "<ul class=\"votes\">".concat(v.quiz.map(function (x) { return "<li><span>".concat(esc(x.q), "</span><b>").concat(esc(x.a), "</b><span class=\"soft\">").concat(x.right, " of ").concat(x.of, " got it</span></li>"); }).join(''), "</ul>") : '', "\n    ").concat(voteList(v), "\n    <p class=\"soft\">").concat(esc(waiting(v) || readyCount(v)), "</p>\n    ").concat(over ? (v.me.host ? '<button class="go" data-host="lobby">Play again</button>' : '<p class="soft">The host can start another game.</p>') + (v.awards.length ? "<ul class=\"votes\">".concat(v.awards.map(function (a) { return "<li><b>".concat(a[0], ": ").concat(esc(a[1]), "</b><span class=\"soft\">").concat(a[2], "</span></li>"); }).join(''), "</ul>") : '') : '', "\n    <ul class=\"people\">").concat(v.players.map(function (p) { return "<li><i>".concat(esc(p.avatar), "</i><span class=\"").concat(p.alive ? '' : 'out', "\">").concat(esc(p.name), "</span><span class=\"end\">").concat(esc(p.role || (p.alive ? '' : 'Out')), "</span></li>"); }).join(''), "</ul>");
+    var body = v.phase === 'lobby' ? lobby(v) : "<h1>".concat(esc(heading(v)), "</h1><p class=\"narr\">").concat(esc(v.narr), "</p>\n    ").concat(!me_.alive && !over ? "<p class=\"note\">You\u2019re out".concat(v.me.ghost ? ', so you can see everyone’s identity below. Not a word.' : '. Not a word to the living.', "</p>") : '', "\n    ").concat(over ? '' : card(v)).concat(promptUI(v), "\n    ").concat(v.paused ? '<p class="note">The host has paused the game.</p>' : '', "\n    ").concat(v.quiz ? "<ul class=\"votes\">".concat(v.quiz.map(function (x) { return "<li><span>".concat(esc(x.q), "</span><b>").concat(esc(x.a), "</b><span class=\"soft\">").concat(x.right, " of ").concat(x.of, " got it</span></li>"); }).join(''), "</ul>") : '', "\n    ").concat(voteList(v), "\n    <p class=\"soft\">").concat(esc(waiting(v) || readyCount(v)), "</p>\n    ").concat(over ? (v.me.host ? '<button class="go" data-host="lobby">Play again</button>' : "<p class=\"soft\">".concat(v.hasTv ? 'Press Play again on the big screen for another game.' : 'The host can start another game.', "</p>")) + (v.awards.length ? "<ul class=\"votes\">".concat(v.awards.map(function (a) { return "<li><b>".concat(a[0], ": ").concat(esc(a[1]), "</b><span class=\"soft\">").concat(a[2], "</span></li>"); }).join(''), "</ul>") : '') : '', "\n    <ul class=\"people\">").concat(v.players.map(function (p) { return "<li><i>".concat(esc(p.avatar), "</i><span class=\"").concat(p.alive ? '' : 'out', "\">").concat(esc(p.name), "</span><span class=\"end\">").concat(esc(p.role || (p.alive ? '' : 'Out')), "</span></li>"); }).join(''), "</ul>");
     return "<div class=\"phone\"><header><span>".concat(v.phase === 'lobby' ? '' : esc(me_.avatar + ' ' + me_.name), "</span><span>").concat(v.settings.mode === 'traitors' && v.pot ? v.pot + ' coins &nbsp; ' : '').concat(timer(), "</span></header><main>").concat(body).concat(hostUI(v), "</main>").concat(street(v.players), "</div>");
 }
 var qrFor = '', qrSvg = '';
@@ -527,11 +537,25 @@ function qr(url) { if (qrFor !== url) {
     qrFor = url;
 } return qrSvg; }
 var tvReady = false;
+var GAMES = [['werewolf', 'Werewolves'], ['mafia', 'Mafia'], ['traitors', 'Traitors']];
+function tvLine(v) {
+    var n = v.players.length, st = v.settings;
+    if (!n)
+        return 'The first person to join is the host.';
+    var host = "".concat(esc(nm(v.hostId)), " is the host.").concat(v.tv && n > 1 ? ' <button class="link" data-nexthost>Change host</button>' : '');
+    if (n < 4)
+        return "".concat(n, " here so far. You need at least 4. ").concat(host);
+    var evil = st.evil || v.suggested, extra = st.mode === 'traitors' ? [] : ['seer', 'doctor', 'hunter', 'jester'].filter(function (k) { return st[k]; }).map(function (k) { return v.names[k]; });
+    return "".concat(n, " players: ").concat([evil + ' ' + (evil === 1 ? { werewolf: 'Werewolf', mafia: 'Mafioso', traitors: 'Traitor' }[st.mode] : v.names.evil)].concat(extra).join(', '), ". ").concat(host);
+}
 function tv(v) {
     var lob = v.phase === 'lobby', link = "".concat(base, "/?g=").concat(v.code);
-    var main = lob ? "<div><h1>".concat(v.players.length ? esc(v.title) : "Join the game", "</h1><p class=\"narr\">Scan with your phone, or go to<br><b>").concat(esc(base.replace(/^https?:\/\//, '')), "</b> and enter</p><p class=\"code4\">").concat(v.code, "</p><p class=\"wait\">").concat(!v.players.length ? 'The first person to join is the host.' : "".concat(v.players.length, " here so far. ") + (v.players.length < 4 ? 'You need at least 4.' : "".concat(esc(nm(v.hostId)), " can start when everyone\u2019s in.")), " <button class=\"link\" data-do=\"other\">Show a different game</button></p></div><div class=\"join\"><div class=\"qr\">").concat(qr(link), "</div></div>")
-        : "<div><h1>".concat(esc(heading(v)), "</h1><p class=\"narr\">").concat(esc(v.narr), "</p><p class=\"wait\">").concat(esc(waiting(v) || readyCount(v)), "</p></div>").concat(voteList(v)).concat(v.quiz ? "<ul class=\"votes\">".concat(v.quiz.map(function (x) { return "<li><span class=\"soft\">".concat(esc(x.q), "</span><b>").concat(esc(x.a), "</b></li>"); }).join(''), "</ul>") : '').concat(v.awards && v.awards.length ? "<ul class=\"votes\">".concat(v.awards.map(function (a) { return "<li><b>".concat(a[0], ": ").concat(esc(a[1]), "</b><span class=\"soft\">").concat(a[2], "</span></li>"); }).join(''), "</ul>") : '');
-    return "<div class=\"tv ".concat(v.players.length > 12 ? 'crowd' : '', "\"><header><span>").concat(lob ? 'Silent Night' : "Game ".concat(v.code).concat(v.settings.mode === 'traitors' ? " &nbsp; Pot: ".concat(v.pot, " coins") : ''), "</span><span class=\"right\">").concat(tvReady && !lob ? '' : "<button class=\"plain\" data-do=\"tvstart\">".concat(tvReady ? 'Test sound' : 'Turn on sound', "</button>")).concat(timer(), "</span></header><main>").concat(main, "</main>").concat(street(v.players, true), "<p class=\"ver tvver\">Version ").concat(VERSION, "</p></div>");
+    var main = lob ? "<div class=\"lob\"><h1>".concat(v.players.length && !v.tv ? esc(v.title) : 'Join the game', "</h1><p class=\"narr\">Scan with your phone, or go to<br><b>").concat(esc(base.replace(/^https?:\/\//, '')), "</b> and enter</p><p class=\"code4\">").concat(v.code, "</p>").concat(v.tv ? "<div class=\"tvgo\"><div class=\"modes\">".concat(GAMES.map(function (_a) {
+        var _b = __read(_a, 2), k = _b[0], l = _b[1];
+        return "<button data-mode=\"".concat(k, "\" aria-pressed=\"").concat(v.settings.mode === k, "\">").concat(l, "</button>");
+    }).join(''), "</div><button class=\"go\" data-host=\"start\" ").concat(v.players.length < 4 ? 'disabled' : '', ">").concat(v.players.length < 4 ? "Need ".concat(4 - v.players.length, " more") : 'Start', "</button></div>") : '', "\n    <p class=\"wait\">").concat(tvLine(v), " <button class=\"link\" data-do=\"other\">Show a different game</button></p></div><div class=\"join\"><div class=\"qr\">").concat(qr(link), "</div></div>")
+        : "<div><h1>".concat(esc(heading(v)), "</h1><p class=\"narr\">").concat(esc(v.narr), "</p><p class=\"wait\">").concat(esc(waiting(v) || readyCount(v)), "</p>").concat(v.tv && v.phase === 'over' ? '<button class="go again" data-host="lobby">Play again</button>' : '', "</div>").concat(voteList(v)).concat(v.quiz ? "<ul class=\"votes\">".concat(v.quiz.map(function (x) { return "<li><span class=\"soft\">".concat(esc(x.q), "</span><b>").concat(esc(x.a), "</b></li>"); }).join(''), "</ul>") : '').concat(v.awards && v.awards.length ? "<ul class=\"votes\">".concat(v.awards.map(function (a) { return "<li><b>".concat(a[0], ": ").concat(esc(a[1]), "</b><span class=\"soft\">").concat(a[2], "</span></li>"); }).join(''), "</ul>") : '');
+    return "<div class=\"tv ".concat(v.players.length > 12 ? 'crowd' : '', "\"><header><span>").concat(lob ? 'Silent Night' : "Game ".concat(v.code).concat(v.settings.mode === 'traitors' ? " &nbsp; Pot: ".concat(v.pot, " coins") : ''), "</span><span class=\"right\">").concat(tvReady && !lob ? '' : "<button class=\"plain\" data-do=\"tvstart\">".concat(tvReady ? 'Test sound' : 'Turn on sound', "</button>")).concat(v.tv && !lob && v.phase !== 'over' ? "<button class=\"plain\" data-host=\"pause\">".concat(v.paused ? 'Resume' : 'Pause', "</button>") : '').concat(timer(), "</span></header><main>").concat(main, "</main>").concat(street(v.players, true), "<p class=\"ver tvver\">Version ").concat(VERSION, "</p></div>");
 }
 var last = '';
 function render() {
@@ -608,7 +632,7 @@ app.addEventListener('submit', function (e) { return __awaiter(void 0, void 0, v
     });
 }); });
 app.addEventListener('click', function (e) { return __awaiter(void 0, void 0, void 0, function () {
-    var b, d, a, t, by, s, val, c, url_1;
+    var b, d, a, t, by, s, val, ps, i, c, url_1;
     var _a, _b;
     return __generator(this, function (_c) {
         b = e.target.closest('button');
@@ -656,6 +680,10 @@ app.addEventListener('click', function (e) { return __awaiter(void 0, void 0, vo
             by = +d.by, s = V.settings;
             val = d.step === 'pace' ? PACES[Math.min(3, Math.max(0, PACES.indexOf(s.pace) + by))] : d.step === 'talk' ? Math.min(15, Math.max(1, s.talk + by)) : Math.min(8, Math.max(0, s.evil + by));
             return [2 /*return*/, send('host', { do: 'settings', set: (_b = {}, _b[d.step] = val, _b) })];
+        }
+        if ('nexthost' in d) {
+            ps = V.players, i = ps.findIndex(function (p) { return p.id === V.hostId; });
+            return [2 /*return*/, send('host', { do: 'sethost', id: ps[(i + 1) % ps.length].id })];
         }
         if (d.kick) {
             if (confirm("Remove ".concat(nm(d.kick), " from the game?")))
@@ -761,7 +789,7 @@ app.addEventListener('keydown', function (e) { if (e.target.closest('.card') && 
 } });
 window.addEventListener('keyup', cover);
 (function () { return __awaiter(void 0, void 0, void 0, function () {
-    var g, j, _a;
+    var g, outdated, j, _a;
     return __generator(this, function (_b) {
         switch (_b.label) {
             case 0:
@@ -772,26 +800,32 @@ window.addEventListener('keyup', cover);
                     }
                     screen = 'join';
                 }
-                if (isTV && !tvCode && !q.get('g') && !me.room) {
-                    openTv();
-                }
-                else
-                    render();
-                if (!/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)) return [3 /*break*/, 5];
-                _b.label = 1;
+                outdated = tvCode && savedTv().room === tvCode && !savedTv().tv;
+                if (!(outdated || (isTV && !tvCode && !q.get('g') && !me.room))) return [3 /*break*/, 2];
+                tvCode = '';
+                return [4 /*yield*/, openTv()];
             case 1:
-                _b.trys.push([1, 4, , 5]);
-                return [4 /*yield*/, fetch('/api/lan')];
-            case 2: return [4 /*yield*/, (_b.sent()).json()];
+                _b.sent();
+                return [3 /*break*/, 3];
+            case 2:
+                render();
+                _b.label = 3;
             case 3:
+                if (!/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)) return [3 /*break*/, 8];
+                _b.label = 4;
+            case 4:
+                _b.trys.push([4, 7, , 8]);
+                return [4 /*yield*/, fetch('/api/lan')];
+            case 5: return [4 /*yield*/, (_b.sent()).json()];
+            case 6:
                 j = _b.sent();
                 if (j.url)
                     base = j.url;
-                return [3 /*break*/, 5];
-            case 4:
+                return [3 /*break*/, 8];
+            case 7:
                 _a = _b.sent();
-                return [3 /*break*/, 5];
-            case 5:
+                return [3 /*break*/, 8];
+            case 8:
                 poll();
                 wake();
                 return [2 /*return*/];
