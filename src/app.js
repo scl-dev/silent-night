@@ -28,12 +28,13 @@ async function poll() {
   const room = tvCode || me.room;
   if (!room) return;
   polling = true;
+  const moved = () => room !== (tvCode || me.room);
   try {
     const j = await api({ op: 'poll', room, token: tvCode ? undefined : me.token, tv: tvCode ? tvKey : undefined, v: V ? V.v : undefined });
     failing = 0;
-    if (!j.same) { changed = Date.now(); take(j.view); }
+    if (moved()) { /* switched games while this was on its way */ } else if (!j.same) { changed = Date.now(); take(j.view); }
   } catch (e) {
-    if (e.kicked || (e.message || '').startsWith("There's no game")) { if (!tvCode) leave(); toast(e.message); if (tvCode) { V = null; last = ''; app.innerHTML = `<div class="veil"><h1>No game here</h1><p>${esc(e.message)}</p><button class="go" data-do="open">Open a new game</button></div>`; polling = false; return; } }
+    if (moved()) { /* old game, ignore */ } else if (e.kicked || (e.message || '').startsWith("There's no game")) { if (!tvCode) leave(); toast(e.message); if (tvCode) { V = null; last = ''; app.innerHTML = `<div class="veil"><h1>No game here</h1><p>${esc(e.message)}</p><button class="go" data-do="open">Open a new game</button></div>`; polling = false; return; } }
     else if (++failing === 3) toast('Lost touch with the game. Still trying.');
   }
   polling = false;
@@ -220,7 +221,7 @@ function hostUI(v) {
     <p class="soft">Move on skips anyone who hasn’t chosen.</p>
     <ul class="people">${v.players.filter(p => p.id !== v.me.id).map(p => `<li>${esc(p.name)}<span class="end">${p.alive ? `<button class="link" data-kick="${p.id}">Remove</button> &nbsp; ` : ''}<button class="link" data-mk="${p.id}">Make host</button></span></li>`).join('')}</ul>
     <button class="plain" data-host="lobby">Abandon this game</button></details>`);
-  out.push(`<details data-keep="menu"><summary>This phone</summary><div class="row"><button class="plain" data-do="sound">${sound ? 'Stop reading aloud' : 'Read the story aloud'}</button><button class="plain" data-do="leave">Switch player</button></div><p class="soft">Sharing a phone? Switch player, then log in with the next person’s name and PIN.</p><p class="ver soft">Silent Night version ${VERSION}</p></details>`);
+  out.push(`<details data-keep="menu"><summary>This phone</summary><div class="row"><button class="plain" data-do="sound">${sound ? 'Stop reading aloud' : 'Read the story aloud'}</button><button class="plain" data-do="leave">Switch player</button></div><p class="soft">Sharing a phone? Switch player, then log in with the next person’s name and PIN.</p>${v.phase === 'lobby' ? '' : '<button class="plain" data-do="other">Join a different game</button>'}</details>`);
   return out.join('');
 }
 function phone(v) {
@@ -234,7 +235,7 @@ function phone(v) {
     <p class="soft">${esc(waiting(v) || readyCount(v))}</p>
     ${over ? (v.me.host ? '<button class="go" data-host="lobby">Play again</button>' : `<p class="soft">${v.hasTv ? 'Press Play again on the big screen for another game.' : 'The host can start another game.'}</p>`) + (v.awards.length ? `<ul class="votes">${v.awards.map(a => `<li><b>${a[0]}: ${esc(a[1])}</b><span class="soft">${a[2]}</span></li>`).join('')}</ul>` : '') : ''}
     <ul class="people">${v.players.map(p => `<li><i>${esc(p.avatar)}</i><span class="${p.alive ? '' : 'out'}">${esc(p.name)}</span><span class="end">${esc(p.role || (p.alive ? '' : 'Out'))}</span></li>`).join('')}</ul>`;
-  return `<div class="phone"><header><span>${v.phase === 'lobby' ? '' : esc(me_.avatar + ' ' + me_.name)}</span><span>${v.settings.mode === 'traitors' && v.pot ? v.pot + ' coins &nbsp; ' : ''}${timer()}</span></header><main>${body}${hostUI(v)}</main>${street(v.players)}</div>`;
+  return `<div class="phone"><header>${v.phase === 'lobby' ? `<span class="ver soft">Version ${VERSION}</span><button class="link" data-do="other">Join a different game</button>` : `<span>${esc(me_.avatar + ' ' + me_.name)}</span>`}<span${v.phase === 'lobby' ? ' hidden' : ''}>${v.settings.mode === 'traitors' && v.pot ? v.pot + ' coins &nbsp; ' : ''}${timer()}</span></header><main>${body}${hostUI(v)}<p class="ver soft">Silent Night version ${VERSION}</p></main>${street(v.players)}</div>`;
 }
 let qrFor = '', qrSvg = '';
 function qr(url) { if (qrFor !== url) { const c = qrcode(0, 'M'); c.addData(url); c.make(); qrSvg = c.createSvgTag({ scalable: true, margin: 0 }); qrFor = url; } return qrSvg; }
@@ -316,7 +317,13 @@ app.addEventListener('click', async e => {
     case 'sound': if (sound) { sound = false; queue = []; if (bell) bell.pause(); try { speechSynthesis.cancel(); } catch { } } else soundOn(); render(); break;
     case 'share': { const url = `${base}/?g=${V.code}`; if (navigator.share) navigator.share({ title: 'Silent Night', text: 'Join the game', url }).catch(() => { }); else if (navigator.clipboard) navigator.clipboard.writeText(url).then(() => toast('Link copied.'), () => toast(url)); else toast(url); break; }
     case 'open': openTv(b.closest('.veil')); break;
-    case 'other': clearTimeout(pollT); tvCode = ''; V = null; screen = 'tv'; history.replaceState(null, '', '/'); render(); break;
+    case 'other':
+      if (!tvCode) {
+        if (!confirm(V.phase === 'lobby' ? 'Leave this game and join a different one?' : 'Join a different game? You can come back to this one with your name and PIN.')) return;
+        api({ op: 'leave', room: me.room, token: me.token }).catch(() => { });
+        clearTimeout(pollT); me = {}; mem.set(me); V = null; q.delete('g'); screen = 'join'; render(); break;
+      }
+      clearTimeout(pollT); tvCode = ''; V = null; screen = 'tv'; history.replaceState(null, '', '/'); render(); break;
     case 'tvstart': tvReady = true; wake(); soundOn(); try { document.documentElement.requestFullscreen().catch(() => { }); } catch { } last = ''; render(); break;
   }
 });

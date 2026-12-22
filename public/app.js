@@ -92,7 +92,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
     }
     return to.concat(ar || Array.prototype.slice.call(from));
 };
-var VERSION = '1.9';
+var VERSION = '2.0';
 var $ = function (s) { return document.querySelector(s); }, app = $('#app');
 var esc = function (t) { return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]); }); };
 var q = new URLSearchParams(location.search);
@@ -150,7 +150,7 @@ function toast(m) { var t = $('#toast'); t.textContent = m; t.classList.add('on'
 var pollT, polling = false;
 function poll() {
     return __awaiter(this, void 0, void 0, function () {
-        var room, j, e_1;
+        var room, moved, j, e_1;
         return __generator(this, function (_a) {
             switch (_a.label) {
                 case 0:
@@ -161,6 +161,7 @@ function poll() {
                     if (!room)
                         return [2 /*return*/];
                     polling = true;
+                    moved = function () { return room !== (tvCode || me.room); };
                     _a.label = 1;
                 case 1:
                     _a.trys.push([1, 3, , 4]);
@@ -168,14 +169,16 @@ function poll() {
                 case 2:
                     j = _a.sent();
                     failing = 0;
-                    if (!j.same) {
+                    if (moved()) { /* switched games while this was on its way */ }
+                    else if (!j.same) {
                         changed = Date.now();
                         take(j.view);
                     }
                     return [3 /*break*/, 4];
                 case 3:
                     e_1 = _a.sent();
-                    if (e_1.kicked || (e_1.message || '').startsWith("There's no game")) {
+                    if (moved()) { /* old game, ignore */ }
+                    else if (e_1.kicked || (e_1.message || '').startsWith("There's no game")) {
                         if (!tvCode)
                             leave();
                         toast(e_1.message);
@@ -520,13 +523,13 @@ function hostUI(v) {
     var over = v.phase === 'over', out = [];
     if (v.me.host)
         out.push(over || v.phase === 'lobby' ? '' : "<details data-keep=\"host\"><summary>Host controls</summary>\n    <div class=\"row\"><button class=\"plain\" data-host=\"pause\">".concat(v.paused ? 'Resume' : 'Pause', "</button>").concat(v.left != null ? '<button class="plain" data-host="more">Add a minute</button>' : '', "<button class=\"plain\" data-host=\"skip\">Move on</button></div>\n    <p class=\"soft\">Move on skips anyone who hasn\u2019t chosen.</p>\n    <ul class=\"people\">").concat(v.players.filter(function (p) { return p.id !== v.me.id; }).map(function (p) { return "<li>".concat(esc(p.name), "<span class=\"end\">").concat(p.alive ? "<button class=\"link\" data-kick=\"".concat(p.id, "\">Remove</button> &nbsp; ") : '', "<button class=\"link\" data-mk=\"").concat(p.id, "\">Make host</button></span></li>"); }).join(''), "</ul>\n    <button class=\"plain\" data-host=\"lobby\">Abandon this game</button></details>"));
-    out.push("<details data-keep=\"menu\"><summary>This phone</summary><div class=\"row\"><button class=\"plain\" data-do=\"sound\">".concat(sound ? 'Stop reading aloud' : 'Read the story aloud', "</button><button class=\"plain\" data-do=\"leave\">Switch player</button></div><p class=\"soft\">Sharing a phone? Switch player, then log in with the next person\u2019s name and PIN.</p><p class=\"ver soft\">Silent Night version ").concat(VERSION, "</p></details>"));
+    out.push("<details data-keep=\"menu\"><summary>This phone</summary><div class=\"row\"><button class=\"plain\" data-do=\"sound\">".concat(sound ? 'Stop reading aloud' : 'Read the story aloud', "</button><button class=\"plain\" data-do=\"leave\">Switch player</button></div><p class=\"soft\">Sharing a phone? Switch player, then log in with the next person\u2019s name and PIN.</p>").concat(v.phase === 'lobby' ? '' : '<button class="plain" data-do="other">Join a different game</button>', "</details>"));
     return out.join('');
 }
 function phone(v) {
     var me_ = v.players.find(function (p) { return p.id === v.me.id; }), over = v.phase === 'over';
     var body = v.phase === 'lobby' ? lobby(v) : "<h1>".concat(esc(heading(v)), "</h1><p class=\"narr\">").concat(esc(v.narr), "</p>\n    ").concat(!me_.alive && !over ? "<p class=\"note\">You\u2019re out".concat(v.me.ghost ? ', so you can see everyone’s identity below. Not a word.' : '. Not a word to the living.', "</p>") : '', "\n    ").concat(over ? '' : card(v)).concat(promptUI(v), "\n    ").concat(v.paused ? '<p class="note">The host has paused the game.</p>' : '', "\n    ").concat(v.quiz ? "<ul class=\"votes\">".concat(v.quiz.map(function (x) { return "<li><span>".concat(esc(x.q), "</span><b>").concat(esc(x.a), "</b><span class=\"soft\">").concat(x.right, " of ").concat(x.of, " got it</span></li>"); }).join(''), "</ul>") : '', "\n    ").concat(voteList(v), "\n    <p class=\"soft\">").concat(esc(waiting(v) || readyCount(v)), "</p>\n    ").concat(over ? (v.me.host ? '<button class="go" data-host="lobby">Play again</button>' : "<p class=\"soft\">".concat(v.hasTv ? 'Press Play again on the big screen for another game.' : 'The host can start another game.', "</p>")) + (v.awards.length ? "<ul class=\"votes\">".concat(v.awards.map(function (a) { return "<li><b>".concat(a[0], ": ").concat(esc(a[1]), "</b><span class=\"soft\">").concat(a[2], "</span></li>"); }).join(''), "</ul>") : '') : '', "\n    <ul class=\"people\">").concat(v.players.map(function (p) { return "<li><i>".concat(esc(p.avatar), "</i><span class=\"").concat(p.alive ? '' : 'out', "\">").concat(esc(p.name), "</span><span class=\"end\">").concat(esc(p.role || (p.alive ? '' : 'Out')), "</span></li>"); }).join(''), "</ul>");
-    return "<div class=\"phone\"><header><span>".concat(v.phase === 'lobby' ? '' : esc(me_.avatar + ' ' + me_.name), "</span><span>").concat(v.settings.mode === 'traitors' && v.pot ? v.pot + ' coins &nbsp; ' : '').concat(timer(), "</span></header><main>").concat(body).concat(hostUI(v), "</main>").concat(street(v.players), "</div>");
+    return "<div class=\"phone\"><header>".concat(v.phase === 'lobby' ? "<span class=\"ver soft\">Version ".concat(VERSION, "</span><button class=\"link\" data-do=\"other\">Join a different game</button>") : "<span>".concat(esc(me_.avatar + ' ' + me_.name), "</span>"), "<span").concat(v.phase === 'lobby' ? ' hidden' : '', ">").concat(v.settings.mode === 'traitors' && v.pot ? v.pot + ' coins &nbsp; ' : '').concat(timer(), "</span></header><main>").concat(body).concat(hostUI(v), "<p class=\"ver soft\">Silent Night version ").concat(VERSION, "</p></main>").concat(street(v.players), "</div>");
 }
 var qrFor = '', qrSvg = '';
 function qr(url) { if (qrFor !== url) {
@@ -753,6 +756,19 @@ app.addEventListener('click', function (e) { return __awaiter(void 0, void 0, vo
                 openTv(b.closest('.veil'));
                 break;
             case 'other':
+                if (!tvCode) {
+                    if (!confirm(V.phase === 'lobby' ? 'Leave this game and join a different one?' : 'Join a different game? You can come back to this one with your name and PIN.'))
+                        return [2 /*return*/];
+                    api({ op: 'leave', room: me.room, token: me.token }).catch(function () { });
+                    clearTimeout(pollT);
+                    me = {};
+                    mem.set(me);
+                    V = null;
+                    q.delete('g');
+                    screen = 'join';
+                    render();
+                    break;
+                }
                 clearTimeout(pollT);
                 tvCode = '';
                 V = null;

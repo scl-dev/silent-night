@@ -34,8 +34,9 @@ Games are deleted after two days without play on Vercel.
 
 ## Versions
 
-The version number is at the bottom left of the big screen, on the home page, and under **This phone** on a phone.
+The version number is at the bottom left of the big screen, on the home page, and at the top and bottom of a phone's screen before a game (just the bottom during one).
 
+- **2.0** Phones can switch to a different game, and show the version number at the top before a game starts.
 - **1.9** The TV can choose the game, start, pause and play again. The host can be changed before the game starts.
 - **1.8** Nobody can work out roles from who is tapping. Nights run on a timer, everyone taps throughout, and everyone checks their card each morning.
 - **1.7** Recorded narrator on TVs, which have no voice of their own.
