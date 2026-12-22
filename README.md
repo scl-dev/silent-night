@@ -24,7 +24,7 @@ Optional: under **Settings > Environment Variables**, add `FAMILY_PASSWORD` and 
 - Select **Turn on sound** on the big screen to hear the story. No secrets appear on it.
 - **Without a TV:** select **Start a new game** on a phone and send the link round.
 - Everyone chooses a name and PIN. The same name and PIN gets them back in on any phone.
-- At night everyone taps a name, so nobody can tell who has a special role.
+- At night everyone's phone keeps asking questions until the timer runs out, so nobody can tell who has a special role. Keep tapping, keep a straight face and keep your screen to yourself.
 - 4 players minimum, 24 maximum. It's best with 7 or more.
 - Sharing a phone: **This phone > Switch player**.
 - If someone wanders off, the host has **Pause**, **Move on** and **Remove** under **Host controls**.
@@ -35,6 +35,7 @@ Games are deleted after two days without play on Vercel.
 
 The version number is at the bottom left of the big screen, on the home page, and under **This phone** on a phone.
 
+- **1.8** Nobody can work out roles from who is tapping. Nights run on a timer, everyone taps throughout, and everyone checks their card each morning.
 - **1.7** Recorded narrator on TVs, which have no voice of their own.
 - **1.6** Colours stay right when a phone browser forces dark mode. Clearer steps for showing a game on a TV.
 - **1.5** Shows the version number.

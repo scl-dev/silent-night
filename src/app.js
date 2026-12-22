@@ -126,7 +126,7 @@ function voteList(v) {
   const by = {}; v.votes.forEach(x => (by[x.to] = by[x.to] || []).push(nm(x.from)));
   return `<ul class="votes">${Object.entries(by).sort((a, b) => b[1].length - a[1].length).map(([k, f]) => `<li><b>${esc(nm(k))}: ${f.length}</b><span class="soft">${esc(f.join(', '))}</span></li>`).join('')}</ul>`;
 }
-const waiting = v => { const w = v.players.filter(p => p.done === false); return w.length && !['day', 'dawn', 'verdict', 'missionresult', 'shot'].includes(v.phase) ? 'Waiting for ' + (w.length > 5 ? w.length + ' people' : w.map(p => p.name).join(', ')) : ''; };
+const waiting = v => { if (v.phase === 'reveal') { const a = v.players.filter(p => p.done !== null); return `${a.filter(p => p.done).length} of ${a.length} have seen their card`; } const w = v.players.filter(p => p.done === false); return w.length && !['day', 'dawn', 'verdict', 'missionresult', 'shot'].includes(v.phase) ? 'Waiting for ' + (w.length > 5 ? w.length + ' people' : w.map(p => p.name).join(', ')) : ''; };
 const readyCount = v => { const a = v.players.filter(p => p.done !== null); return ['day'].includes(v.phase) ? `${a.filter(p => p.done).length} of ${a.length} ready to vote` : ''; };
 const timer = () => `<span class="time" data-time></span>`;
 function drawTime() {
@@ -204,13 +204,11 @@ function promptUI(v) {
     if (p.n >= p.qs.length) return `<p class="note">All five answered. Waiting for the others.</p>`;
     const x = p.qs[p.n]; return `<p class="soft">Question ${p.n + 1} of ${p.qs.length}</p><h2 style="line-height:1.05">${esc(x.q)}</h2><div class="stack">${x.opts.map((o, i) => `<button class="pick" data-ans="${i}"><span>${esc(o)}</span></button>`).join('')}</div>`;
   }
-  const rec = p.recruit ? `<div class="set"><span>Send a letter instead<small>Invite them to become a Traitor rather than murdering them. You get one chance.</small></span><button class="sw" role="switch" aria-label="Send a letter instead" aria-checked="${!!recruitOn}" data-recruit></button></div>` : '';
-  return `${head}${p.text ? `<p>${esc(p.text)}</p>` : ''}${rec}
-  <div class="picks">${p.targets.map(id => { const x = v.players.find(y => y.id === id); return `<button class="pick" data-pick="${id}" aria-pressed="${p.picked === id}"><i>${esc(x.avatar)}</i><span>${esc(x.name)}</span></button>`; }).join('')}
+  const rec = p.sw ? `<div class="set"><span>${esc(p.sw.t)}<small>${esc(p.sw.s)}</small></span><button class="sw" role="switch" aria-label="${esc(p.sw.t)}" aria-checked="${!!recruitOn}" data-recruit></button></div>` : '';
+  return `${head}${p.text ? `<p class="${p.night ? 'ask' : ''}">${esc(p.text)}</p>` : ''}
+  <div class="picks">${(p.show || p.targets).map(id => { const x = v.players.find(y => y.id === id); return `<button class="pick" data-pick="${id}" aria-pressed="${p.picked === id}"><i>${esc(x.avatar)}</i><span>${esc(x.name)}</span></button>`; }).join('')}
   ${p.none ? `<button class="pick" data-pick="none" aria-pressed="${p.picked === 'none'}"><span>${p.none}</span></button>` : ''}</div>
-  ${(p.mates || []).map(m => `<p class="soft">${esc(m.name)} ${m.target ? 'chose ' + esc(m.target) : 'is still choosing'}.</p>`).join('')}
-  ${p.split ? '<p class="note">You don’t agree yet. One of you needs to switch.</p>' : ''}
-  ${p.picked ? '<p class="soft">Chosen. You can change your mind until everyone is done.</p>' : ''}`;
+  ${p.night ? `<p class="soft status">${esc(p.status)}</p>${rec}` : p.picked ? '<p class="soft">Chosen. You can change your mind until everyone is done.</p>' : ''}`;
 }
 let recruitOn = false, recSeq = null;
 function hostUI(v) {
@@ -282,6 +280,7 @@ app.addEventListener('submit', async e => {
 app.addEventListener('click', async e => {
   const b = e.target.closest('button'); if (!b || b.disabled) return; const d = b.dataset;
   if (d.av) { avatar = d.av; app.querySelectorAll('[data-av]').forEach(x => x.setAttribute('aria-pressed', x.dataset.av === avatar)); return; }
+  if (d.pick && V.me.prompt.night && !V.me.prompt.targets.includes(d.pick)) { const a = $('.ask'); if (a) a.textContent = 'Pick someone else.'; last = ''; return; }
   if (d.pick) { b.setAttribute('aria-pressed', 'true'); return send('act', { target: d.pick, recruit: recruitOn }); }
   if (d.choice) return send('act', { choice: d.choice });
   if ('ready' in d) { b.disabled = true; return send('act', {}); }

@@ -92,7 +92,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
     }
     return to.concat(ar || Array.prototype.slice.call(from));
 };
-var VERSION = '1.7';
+var VERSION = '1.8';
 var $ = function (s) { return document.querySelector(s); }, app = $('#app');
 var esc = function (t) { return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]); }); };
 var q = new URLSearchParams(location.search);
@@ -428,7 +428,10 @@ function voteList(v) {
         return "<li><b>".concat(esc(nm(k)), ": ").concat(f.length, "</b><span class=\"soft\">").concat(esc(f.join(', ')), "</span></li>");
     }).join(''), "</ul>");
 }
-var waiting = function (v) { var w = v.players.filter(function (p) { return p.done === false; }); return w.length && !['day', 'dawn', 'verdict', 'missionresult', 'shot'].includes(v.phase) ? 'Waiting for ' + (w.length > 5 ? w.length + ' people' : w.map(function (p) { return p.name; }).join(', ')) : ''; };
+var waiting = function (v) { if (v.phase === 'reveal') {
+    var a = v.players.filter(function (p) { return p.done !== null; });
+    return "".concat(a.filter(function (p) { return p.done; }).length, " of ").concat(a.length, " have seen their card");
+} var w = v.players.filter(function (p) { return p.done === false; }); return w.length && !['day', 'dawn', 'verdict', 'missionresult', 'shot'].includes(v.phase) ? 'Waiting for ' + (w.length > 5 ? w.length + ' people' : w.map(function (p) { return p.name; }).join(', ')) : ''; };
 var readyCount = function (v) { var a = v.players.filter(function (p) { return p.done !== null; }); return ['day'].includes(v.phase) ? "".concat(a.filter(function (p) { return p.done; }).length, " of ").concat(a.length, " ready to vote") : ''; };
 var timer = function () { return "<span class=\"time\" data-time></span>"; };
 function drawTime() {
@@ -499,8 +502,8 @@ function promptUI(v) {
         var x = p.qs[p.n];
         return "<p class=\"soft\">Question ".concat(p.n + 1, " of ").concat(p.qs.length, "</p><h2 style=\"line-height:1.05\">").concat(esc(x.q), "</h2><div class=\"stack\">").concat(x.opts.map(function (o, i) { return "<button class=\"pick\" data-ans=\"".concat(i, "\"><span>").concat(esc(o), "</span></button>"); }).join(''), "</div>");
     }
-    var rec = p.recruit ? "<div class=\"set\"><span>Send a letter instead<small>Invite them to become a Traitor rather than murdering them. You get one chance.</small></span><button class=\"sw\" role=\"switch\" aria-label=\"Send a letter instead\" aria-checked=\"".concat(!!recruitOn, "\" data-recruit></button></div>") : '';
-    return "".concat(head).concat(p.text ? "<p>".concat(esc(p.text), "</p>") : '').concat(rec, "\n  <div class=\"picks\">").concat(p.targets.map(function (id) { var x = v.players.find(function (y) { return y.id === id; }); return "<button class=\"pick\" data-pick=\"".concat(id, "\" aria-pressed=\"").concat(p.picked === id, "\"><i>").concat(esc(x.avatar), "</i><span>").concat(esc(x.name), "</span></button>"); }).join(''), "\n  ").concat(p.none ? "<button class=\"pick\" data-pick=\"none\" aria-pressed=\"".concat(p.picked === 'none', "\"><span>").concat(p.none, "</span></button>") : '', "</div>\n  ").concat((p.mates || []).map(function (m) { return "<p class=\"soft\">".concat(esc(m.name), " ").concat(m.target ? 'chose ' + esc(m.target) : 'is still choosing', ".</p>"); }).join(''), "\n  ").concat(p.split ? '<p class="note">You don’t agree yet. One of you needs to switch.</p>' : '', "\n  ").concat(p.picked ? '<p class="soft">Chosen. You can change your mind until everyone is done.</p>' : '');
+    var rec = p.sw ? "<div class=\"set\"><span>".concat(esc(p.sw.t), "<small>").concat(esc(p.sw.s), "</small></span><button class=\"sw\" role=\"switch\" aria-label=\"").concat(esc(p.sw.t), "\" aria-checked=\"").concat(!!recruitOn, "\" data-recruit></button></div>") : '';
+    return "".concat(head).concat(p.text ? "<p class=\"".concat(p.night ? 'ask' : '', "\">").concat(esc(p.text), "</p>") : '', "\n  <div class=\"picks\">").concat((p.show || p.targets).map(function (id) { var x = v.players.find(function (y) { return y.id === id; }); return "<button class=\"pick\" data-pick=\"".concat(id, "\" aria-pressed=\"").concat(p.picked === id, "\"><i>").concat(esc(x.avatar), "</i><span>").concat(esc(x.name), "</span></button>"); }).join(''), "\n  ").concat(p.none ? "<button class=\"pick\" data-pick=\"none\" aria-pressed=\"".concat(p.picked === 'none', "\"><span>").concat(p.none, "</span></button>") : '', "</div>\n  ").concat(p.night ? "<p class=\"soft status\">".concat(esc(p.status), "</p>").concat(rec) : p.picked ? '<p class="soft">Chosen. You can change your mind until everyone is done.</p>' : '');
 }
 var recruitOn = false, recSeq = null;
 function hostUI(v) {
@@ -605,7 +608,7 @@ app.addEventListener('submit', function (e) { return __awaiter(void 0, void 0, v
     });
 }); });
 app.addEventListener('click', function (e) { return __awaiter(void 0, void 0, void 0, function () {
-    var b, d, t, by, s, val, c, url_1;
+    var b, d, a, t, by, s, val, c, url_1;
     var _a, _b;
     return __generator(this, function (_c) {
         b = e.target.closest('button');
@@ -615,6 +618,13 @@ app.addEventListener('click', function (e) { return __awaiter(void 0, void 0, vo
         if (d.av) {
             avatar = d.av;
             app.querySelectorAll('[data-av]').forEach(function (x) { return x.setAttribute('aria-pressed', x.dataset.av === avatar); });
+            return [2 /*return*/];
+        }
+        if (d.pick && V.me.prompt.night && !V.me.prompt.targets.includes(d.pick)) {
+            a = $('.ask');
+            if (a)
+                a.textContent = 'Pick someone else.';
+            last = '';
             return [2 /*return*/];
         }
         if (d.pick) {
