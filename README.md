@@ -35,11 +35,14 @@ Games are deleted after two days without play on Vercel.
 
 The version number is at the bottom left of the big screen, on the home page, and under **This phone** on a phone.
 
+- **1.7** Recorded narrator on TVs, which have no voice of their own.
 - **1.6** Colours stay right when a phone browser forces dark mode. Clearer steps for showing a game on a TV.
 - **1.5** Shows the version number.
 - **1.4** Chime works on older TVs. Test sound button.
 - **1.3** Works on older TVs.
 - **1.2** The TV opens its own game and shows a QR code.
 - **1.1** First version.
+
+Narrator recordings: Kokoro text-to-speech (Apache 2.0). The lines are in `src/voice.json`.
 
 QR code library: Kazuhiko Arase (MIT). Fonts: Grenze Gotisch and Alegreya Sans (SIL Open Font License).

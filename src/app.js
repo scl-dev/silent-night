@@ -62,9 +62,22 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) { po
 let lock; async function wake() { try { if (me.room || tvCode) lock = await navigator.wakeLock.request('screen'); } catch { } }
 
 // ---------- voice and sound ----------
-let bell, voiceless = false;
-function chime(night) { // a plain sound file, because older TVs can't make sounds from code
-  try { bell = bell || new Audio(); bell.src = night ? '/night.mp3' : '/day.mp3'; const p = bell.play(); if (p && p.catch) p.catch(() => { }); } catch { }
+let bell, voiceless = false, queue = [];
+// Plain sound files, because older TVs can't make sounds from code. One player, one file after another.
+function play(files) {
+  queue = files.slice();
+  if (!bell) { bell = new Audio(); bell.addEventListener('ended', next); bell.addEventListener('error', next); }
+  next();
+}
+function next() {
+  const f = queue.shift(); if (!f) return;
+  try { bell.src = f; const p = bell.play(); if (p && p.catch) p.catch(() => { }); } catch { }
+}
+// TVs have no voice of their own, so they use the recorded narrator. Phones and laptops say the names too.
+const recorded = () => isTV || voiceless;
+function tell(night, clips, words) {
+  play([night ? '/night.mp3' : '/day.mp3'].concat(recorded() ? clips.map(c => `/voice/${c}.mp3`) : []));
+  if (!recorded()) speak(words);
 }
 function speak(words) {
   if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) return;
@@ -77,13 +90,14 @@ function speak(words) {
 }
 function narrate() {
   if (!sound || !V || V.phase === 'lobby') return;
-  chime(isNight(V.phase)); speak(V.narr);
+  tell(isNight(V.phase), V.say || [], V.narr);
 }
 function soundOn() {
+  const begin = () => { if (V && V.phase !== 'lobby') narrate(); else tell(true, ['test'], 'Good evening. Someone in this house is lying.'); };
   sound = true;
   try { speechSynthesis.speak(new SpeechSynthesisUtterance(' ')); } catch { }
-  if (V && V.phase !== 'lobby') narrate(); else { chime(true); speak('Good evening. Someone in this house is lying.'); }
-  setTimeout(() => { let n = 0; try { n = speechSynthesis.getVoices().length; } catch { } voiceless = !n; last = ''; render(); }, 2500);
+  begin();
+  if (!recorded()) setTimeout(() => { let n = 0; try { n = speechSynthesis.getVoices().length; } catch { } if (!n && sound) { voiceless = true; begin(); } }, 2500);
 }
 
 // ---------- pictures ----------
@@ -227,7 +241,7 @@ function qr(url) { if (qrFor !== url) { const c = qrcode(0, 'M'); c.addData(url)
 let tvReady = false;
 function tv(v) {
   const lob = v.phase === 'lobby', link = `${base}/?g=${v.code}`;
-  const main = lob ? `<div><h1>${v.players.length ? esc(v.title) : "Join the game"}</h1><p class="narr">Scan with your phone, or go to<br><b>${esc(base.replace(/^https?:\/\//, ''))}</b> and enter</p><p class="code4">${v.code}</p><p class="wait">${!v.players.length ? 'The first person to join is the host.' : `${v.players.length} here so far. ` + (v.players.length < 4 ? 'You need at least 4.' : `${esc(nm(v.hostId))} can start when everyone’s in.`)} <button class="link" data-do="other">Show a different game</button></p>${voiceless ? '<p class="wait">This screen can chime but can’t read aloud. For a voice, tap This phone, then Read the story aloud, on one phone.</p>' : ''}</div><div class="join"><div class="qr">${qr(link)}</div></div>`
+  const main = lob ? `<div><h1>${v.players.length ? esc(v.title) : "Join the game"}</h1><p class="narr">Scan with your phone, or go to<br><b>${esc(base.replace(/^https?:\/\//, ''))}</b> and enter</p><p class="code4">${v.code}</p><p class="wait">${!v.players.length ? 'The first person to join is the host.' : `${v.players.length} here so far. ` + (v.players.length < 4 ? 'You need at least 4.' : `${esc(nm(v.hostId))} can start when everyone’s in.`)} <button class="link" data-do="other">Show a different game</button></p></div><div class="join"><div class="qr">${qr(link)}</div></div>`
     : `<div><h1>${esc(heading(v))}</h1><p class="narr">${esc(v.narr)}</p><p class="wait">${esc(waiting(v) || readyCount(v))}</p></div>${voteList(v)}${v.quiz ? `<ul class="votes">${v.quiz.map(x => `<li><span class="soft">${esc(x.q)}</span><b>${esc(x.a)}</b></li>`).join('')}</ul>` : ''}${v.awards && v.awards.length ? `<ul class="votes">${v.awards.map(a => `<li><b>${a[0]}: ${esc(a[1])}</b><span class="soft">${a[2]}</span></li>`).join('')}</ul>` : ''}`;
   return `<div class="tv ${v.players.length > 12 ? 'crowd' : ''}"><header><span>${lob ? 'Silent Night' : `Game ${v.code}${v.settings.mode === 'traitors' ? ` &nbsp; Pot: ${v.pot} coins` : ''}`}</span><span class="right">${tvReady && !lob ? '' : `<button class="plain" data-do="tvstart">${tvReady ? 'Test sound' : 'Turn on sound'}</button>`}${timer()}</span></header><main>${main}</main>${street(v.players, true)}<p class="ver tvver">Version ${VERSION}</p></div>`;
 }
@@ -287,7 +301,7 @@ app.addEventListener('click', async e => {
     case 'join': case 'new': case 'tv': screen = d.do; render(); break;
     case 'home': screen = 'home'; q.delete('g'); history.replaceState(null, '', '/'); render(); break;
     case 'leave': if (confirm('Log out on this phone? You can log back in with your name and PIN.')) { const c = me.room; me = {}; mem.set(me); V = null; q.set('g', c); screen = 'join'; render(); } break;
-    case 'sound': if (sound) { sound = false; try { speechSynthesis.cancel(); } catch { } } else soundOn(); render(); break;
+    case 'sound': if (sound) { sound = false; queue = []; if (bell) bell.pause(); try { speechSynthesis.cancel(); } catch { } } else soundOn(); render(); break;
     case 'share': { const url = `${base}/?g=${V.code}`; if (navigator.share) navigator.share({ title: 'Silent Night', text: 'Join the game', url }).catch(() => { }); else if (navigator.clipboard) navigator.clipboard.writeText(url).then(() => toast('Link copied.'), () => toast(url)); else toast(url); break; }
     case 'open': openTv(b.closest('.veil')); break;
     case 'other': clearTimeout(pollT); tvCode = ''; V = null; screen = 'tv'; history.replaceState(null, '', '/'); render(); break;

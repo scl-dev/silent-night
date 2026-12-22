@@ -92,7 +92,7 @@ var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
     }
     return to.concat(ar || Array.prototype.slice.call(from));
 };
-var VERSION = '1.6';
+var VERSION = '1.7';
 var $ = function (s) { return document.querySelector(s); }, app = $('#app');
 var esc = function (t) { return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]); }); };
 var q = new URLSearchParams(location.search);
@@ -314,16 +314,35 @@ function wake() {
     }); });
 }
 // ---------- voice and sound ----------
-var bell, voiceless = false;
-function chime(night) {
+var bell, voiceless = false, queue = [];
+// Plain sound files, because older TVs can't make sounds from code. One player, one file after another.
+function play(files) {
+    queue = files.slice();
+    if (!bell) {
+        bell = new Audio();
+        bell.addEventListener('ended', next);
+        bell.addEventListener('error', next);
+    }
+    next();
+}
+function next() {
+    var f = queue.shift();
+    if (!f)
+        return;
     try {
-        bell = bell || new Audio();
-        bell.src = night ? '/night.mp3' : '/day.mp3';
+        bell.src = f;
         var p = bell.play();
         if (p && p.catch)
             p.catch(function () { });
     }
     catch (_a) { }
+}
+// TVs have no voice of their own, so they use the recorded narrator. Phones and laptops say the names too.
+var recorded = function () { return isTV || voiceless; };
+function tell(night, clips, words) {
+    play([night ? '/night.mp3' : '/day.mp3'].concat(recorded() ? clips.map(function (c) { return "/voice/".concat(c, ".mp3"); }) : []));
+    if (!recorded())
+        speak(words);
 }
 function speak(words) {
     if (!window.speechSynthesis || !window.SpeechSynthesisUtterance)
@@ -341,25 +360,27 @@ function speak(words) {
 function narrate() {
     if (!sound || !V || V.phase === 'lobby')
         return;
-    chime(isNight(V.phase));
-    speak(V.narr);
+    tell(isNight(V.phase), V.say || [], V.narr);
 }
 function soundOn() {
+    var begin = function () { if (V && V.phase !== 'lobby')
+        narrate();
+    else
+        tell(true, ['test'], 'Good evening. Someone in this house is lying.'); };
     sound = true;
     try {
         speechSynthesis.speak(new SpeechSynthesisUtterance(' '));
     }
     catch (_a) { }
-    if (V && V.phase !== 'lobby')
-        narrate();
-    else {
-        chime(true);
-        speak('Good evening. Someone in this house is lying.');
-    }
-    setTimeout(function () { var n = 0; try {
-        n = speechSynthesis.getVoices().length;
-    }
-    catch (_a) { } voiceless = !n; last = ''; render(); }, 2500);
+    begin();
+    if (!recorded())
+        setTimeout(function () { var n = 0; try {
+            n = speechSynthesis.getVoices().length;
+        }
+        catch (_a) { } if (!n && sound) {
+            voiceless = true;
+            begin();
+        } }, 2500);
 }
 // ---------- pictures ----------
 var WALLS = ['#a81e32', '#1d5c46', '#c98a3a', '#5a6fa8', '#7b4a6d', '#b9573a', '#3f7f86', '#8a6a4f'];
@@ -505,7 +526,7 @@ function qr(url) { if (qrFor !== url) {
 var tvReady = false;
 function tv(v) {
     var lob = v.phase === 'lobby', link = "".concat(base, "/?g=").concat(v.code);
-    var main = lob ? "<div><h1>".concat(v.players.length ? esc(v.title) : "Join the game", "</h1><p class=\"narr\">Scan with your phone, or go to<br><b>").concat(esc(base.replace(/^https?:\/\//, '')), "</b> and enter</p><p class=\"code4\">").concat(v.code, "</p><p class=\"wait\">").concat(!v.players.length ? 'The first person to join is the host.' : "".concat(v.players.length, " here so far. ") + (v.players.length < 4 ? 'You need at least 4.' : "".concat(esc(nm(v.hostId)), " can start when everyone\u2019s in.")), " <button class=\"link\" data-do=\"other\">Show a different game</button></p>").concat(voiceless ? '<p class="wait">This screen can chime but can’t read aloud. For a voice, tap This phone, then Read the story aloud, on one phone.</p>' : '', "</div><div class=\"join\"><div class=\"qr\">").concat(qr(link), "</div></div>")
+    var main = lob ? "<div><h1>".concat(v.players.length ? esc(v.title) : "Join the game", "</h1><p class=\"narr\">Scan with your phone, or go to<br><b>").concat(esc(base.replace(/^https?:\/\//, '')), "</b> and enter</p><p class=\"code4\">").concat(v.code, "</p><p class=\"wait\">").concat(!v.players.length ? 'The first person to join is the host.' : "".concat(v.players.length, " here so far. ") + (v.players.length < 4 ? 'You need at least 4.' : "".concat(esc(nm(v.hostId)), " can start when everyone\u2019s in.")), " <button class=\"link\" data-do=\"other\">Show a different game</button></p></div><div class=\"join\"><div class=\"qr\">").concat(qr(link), "</div></div>")
         : "<div><h1>".concat(esc(heading(v)), "</h1><p class=\"narr\">").concat(esc(v.narr), "</p><p class=\"wait\">").concat(esc(waiting(v) || readyCount(v)), "</p></div>").concat(voteList(v)).concat(v.quiz ? "<ul class=\"votes\">".concat(v.quiz.map(function (x) { return "<li><span class=\"soft\">".concat(esc(x.q), "</span><b>").concat(esc(x.a), "</b></li>"); }).join(''), "</ul>") : '').concat(v.awards && v.awards.length ? "<ul class=\"votes\">".concat(v.awards.map(function (a) { return "<li><b>".concat(a[0], ": ").concat(esc(a[1]), "</b><span class=\"soft\">").concat(a[2], "</span></li>"); }).join(''), "</ul>") : '');
     return "<div class=\"tv ".concat(v.players.length > 12 ? 'crowd' : '', "\"><header><span>").concat(lob ? 'Silent Night' : "Game ".concat(v.code).concat(v.settings.mode === 'traitors' ? " &nbsp; Pot: ".concat(v.pot, " coins") : ''), "</span><span class=\"right\">").concat(tvReady && !lob ? '' : "<button class=\"plain\" data-do=\"tvstart\">".concat(tvReady ? 'Test sound' : 'Turn on sound', "</button>")).concat(timer(), "</span></header><main>").concat(main, "</main>").concat(street(v.players, true), "<p class=\"ver tvver\">Version ").concat(VERSION, "</p></div>");
 }
@@ -668,6 +689,9 @@ app.addEventListener('click', function (e) { return __awaiter(void 0, void 0, vo
             case 'sound':
                 if (sound) {
                     sound = false;
+                    queue = [];
+                    if (bell)
+                        bell.pause();
                     try {
                         speechSynthesis.cancel();
                     }
