@@ -47,3 +47,5 @@
 .old .tvgo .go,.old .tv .again{width:auto;padding:1.6vh 2vw;font-size:3.4vh}.old .tv .again{margin-top:3vh}.old .tv .plain{font-size:2.6vh}
 .old .day .modes button{color:#14213d}
 .tvgo .go,.old .tvgo .go{background:#2f8f6b;color:#fff}
+.old .langs button{border-color:#6f82ab;color:inherit;margin-right:6px}.old .langs button[aria-pressed=true]{background:#ffc65c;color:#1b1f33;border-color:#ffc65c}
+.old .tv .langs button{font-size:2.6vh}

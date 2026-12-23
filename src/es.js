@@ -1,0 +1,57 @@
+// The screens' words in Spanish from Spain. The server's words are in lib/lang/es.js.
+const ES = {
+  '1 player': '1 jugador', '{n} players': '{n} jugadores', '{n} people': '{n} personas', '{n} coins': '{n} monedas',
+  'Silent Night': 'Noche de Paz', 'Silent Night version {v}': 'Noche de Paz, versión {v}', 'Version {v}': 'Versión {v}',
+  'Werewolves': 'Hombres lobo', 'Mafia': 'Mafia', 'Traitors': 'Traidores',
+  'Werewolves, Mafia and Traitors for the whole family. Someone in this house is lying.': 'Hombres lobo, Mafia y Traidores para toda la familia. En esta casa hay alguien que miente.',
+  'Good evening. Someone in this house is lying.': 'Buenas noches. En esta casa hay alguien que miente.',
+  // headings
+  'Your secret card': 'La carta secreta', 'Night {n}': 'Noche {n}', 'A letter': 'Una carta', 'Morning': 'Buenos días', 'The mission': 'La misión', 'Mission over': 'Misión terminada',
+  'Final round table': 'La última mesa redonda', 'The round table': 'La mesa redonda', 'Talk it over': 'Habladlo', 'The vote': 'La votación', 'A tie': 'Empate', 'The verdict': 'El veredicto',
+  'One last shot': 'El último disparo', 'End it here?': '¿Lo dejamos aquí?', 'The Jester wins': 'Gana el Bufón',
+  'Werewolves win': 'Ganan los hombres lobo', 'Mafia win': 'Gana la Mafia', 'Traitors win': 'Ganan los traidores',
+  'The village wins': 'Gana la aldea', 'The town wins': 'Gana la ciudad', 'The Faithful win': 'Ganan los fieles',
+  // home and joining
+  'Use this as the big screen': 'Usar como pantalla grande', 'Join a game': 'Unirse a una partida', 'Start a new game': 'Crear una partida', 'Show a game on this screen': 'Ver una partida en esta pantalla',
+  'Show on this screen': 'Ver en esta pantalla', 'For a TV or laptop everyone can see. It shows the story and reads it aloud. It never shows secrets.': 'Para una tele o un portátil que vea todo el mundo. Cuenta la historia en voz alta y nunca enseña secretos.',
+  'Game code': 'Código de la partida', 'Show the game': 'Ver la partida', 'Back': 'Volver', 'New game': 'Partida nueva', 'Join the game': 'Únete a la partida',
+  'Your name': 'Tu nombre', 'Choose a 4-digit PIN': 'Elige un PIN de 4 cifras',
+  "You'll need your name and PIN to get back in if you swap phones. Don't use your bank PIN.": 'Necesitarás tu nombre y tu PIN para volver a entrar si cambias de móvil. No uses el PIN del banco.',
+  'Pick a picture': 'Elige un dibujo', 'Family password': 'Contraseña familiar', 'Create the game': 'Crear la partida', 'Join': 'Unirme',
+  'No game here': 'Aquí no hay partida', 'Open a new game': 'Abrir una partida nueva',
+  // before the game
+  'Your game': 'Tu partida', 'You’re in': 'Ya estás dentro', 'Join at {site} with the code {code}': 'Entrad en {site} con el código {code}', 'Send the link': 'Enviar el enlace', 'Open the big screen': 'Abrir la pantalla grande',
+  'To show this game on a TV or laptop, open the same address there. If it shows a different code, choose {b} and enter {code}.': 'Para ver esta partida en una tele o un portátil, abre allí la misma dirección. Si sale otro código, elige {b} y escribe {code}.',
+  'Show a different game': 'Ver otra partida', 'Join a different game': 'Ir a otra partida', 'Which game?': '¿A qué jugamos?',
+  'Each night the Werewolves pick a victim. Each day everyone votes someone out. The village wins by getting rid of every Werewolf.': 'Cada noche, los hombres lobo eligen a una víctima. Cada día, entre todos votáis a quién echar. La aldea gana si se libra de todos los hombres lobo.',
+  'The same game in sharper suits. The Mafia strike at night, and the town votes by day.': 'El mismo juego, pero con mejores trajes. La Mafia actúa de noche y la ciudad vota de día.',
+  'Traitors murder by night. By day there’s a quiz mission for coins and a secret shield, then the round table. If any Traitor reaches the end, the Traitors win.': 'Los traidores asesinan de noche. De día hay una misión con preguntas para ganar monedas y un escudo secreto, y después, la mesa redonda. Si algún traidor llega al final, ganan los traidores.',
+  'Game settings': 'Ajustes de la partida', 'Language': 'Idioma', 'For everyone in this game': 'Para toda la partida', '{a} suggested for {b} players': 'Para {b} jugadores, mejor {a}', 'Auto': 'Auto',
+  'Checks one person each night': 'Investiga a una persona cada noche', 'Protects one person each night': 'Protege a una persona cada noche', 'Takes someone down with them': 'Se lleva a alguien por delante', 'Wins by getting voted out': 'Gana si votan para echarle',
+  'Talking time': 'Tiempo para hablar', 'You can all skip ahead when ready': 'Si queréis, podéis votar antes', 'Other timers': 'Otros tiempos', 'Voting, night and so on': 'La votación, la noche y lo demás',
+  'Brisk': 'Rápido', 'Normal': 'Normal', 'Relaxed': 'Con calma', 'Off': 'Sin límite',
+  'Peaceful first night': 'Primera noche tranquila', 'Nobody is out before they’ve played': 'Nadie se va sin haber jugado', 'Reveal identities': 'Revelar identidades', 'Show who someone was when they go': 'Enseñar la carta de quien se va',
+  'Let the dead see everything': 'Los muertos lo ven todo', 'Turn off if they can’t keep a secret': 'Quítalo si no saben guardar un secreto',
+  'Host': 'Al mando', 'Make host': 'Dar el mando', 'Remove': 'Quitar', 'Less': 'Menos', 'More': 'Más',
+  'Need {n} more to start': 'Para empezar, faltan: {n}', 'Start the game': 'Empezar la partida', 'Need {n} more': 'Faltan: {n}', 'Start': 'Empezar',
+  'Waiting for {name} to start, or anyone can press Start on the big screen.': 'Esperando a que empiece {name}. También podéis pulsar Empezar en la pantalla grande.', 'Waiting for {name} to start.': 'Esperando a que {name} empiece la partida.',
+  // during the game
+  'Your secret card. Press and hold to look.': 'Tu carta secreta. Mantén pulsado para verla.', 'Hold to see your card': 'Mantén pulsado para ver tu carta', 'With you:': 'De tu lado:',
+  'You hold the shield. You can’t be murdered tonight.': 'Tienes el escudo. Esta noche no pueden asesinarte.',
+  'Waiting for the others': 'Esperando a los demás', 'All five answered. Waiting for the others.': 'Ya has contestado las cinco. Esperando a los demás.', 'Question {a} of {b}': 'Pregunta {a} de {b}',
+  'Chosen. You can change your mind until everyone is done.': 'Elegido. Puedes cambiar de idea hasta que terminen todos.', 'Pick someone else.': 'Elige a otra persona.',
+  '{a} of {b} have seen their card': 'Han visto su carta {a} de {b}', '{a} of {b} ready to vote': 'Quieren votar ya {a} de {b}', 'Waiting for {who}': 'Falta por contestar: {who}',
+  'You’re out, so you can see everyone’s identity below. Not a word.': 'Estás fuera, así que abajo puedes ver la identidad de todos. Ni una palabra.', 'You’re out. Not a word to the living.': 'Estás fuera. Ni una palabra a los vivos.',
+  'Out': 'Fuera', 'Nobody': 'Nadie', '{a} of {b} got it': 'Acertaron {a} de {b}', 'The game is paused.': 'La partida está en pausa.', 'Paused': 'En pausa',
+  'Play again': 'Jugar otra vez', 'Press Play again on the big screen for another game.': 'Pulsad Jugar otra vez en la pantalla grande para echar otra partida.', 'The host can start another game.': 'Quien está al mando puede empezar otra partida.',
+  'Host controls': 'Controles de la partida', 'Resume': 'Seguir', 'Pause': 'Pausa', 'Add a minute': 'Un minuto más', 'Move on': 'Pasar a lo siguiente', 'Move on skips anyone who hasn’t chosen.': 'Al pasar a lo siguiente, no se espera a quien no haya elegido.', 'Abandon this game': 'Abandonar esta partida',
+  'This phone': 'Este móvil', 'Stop reading aloud': 'Dejar de leer en voz alta', 'Read the story aloud': 'Leer la historia en voz alta', 'Switch player': 'Cambiar de jugador',
+  'Sharing a phone? Switch player, then log in with the next person’s name and PIN.': '¿Compartís móvil? Cambia de jugador y entra con el nombre y el PIN de la siguiente persona.',
+  // big screen
+  'Scan with your phone, or go to {site} and enter': 'Escanead el código con el móvil, o entrad en {site} y escribid', 'The first person to join is the host.': 'La primera persona en entrar estará al mando.', '{name} is the host.': '{name} está al mando.', 'Change host': 'Pasar el mando',
+  '{n} here so far. You need at least 4.': 'De momento, {n}. Hacen falta al menos 4.', 'Turn on sound': 'Activar el sonido', 'Test sound': 'Probar el sonido', 'Game {code}': 'Partida {code}', 'Pot: {n} coins': 'Bote: {n} monedas',
+  // questions and problems
+  'Remove {name} from the game?': '¿Quitar a {name} de la partida?', 'Make {name} the host?': '¿Dar el mando a {name}?', 'Abandon this game and go back to the start?': '¿Abandonar esta partida y volver al principio?',
+  'Log out on this phone? You can log back in with your name and PIN.': '¿Salir en este móvil? Podrás volver a entrar con tu nombre y tu PIN.', 'Leave this game and join a different one?': '¿Salir de esta partida e ir a otra?', 'Join a different game? You can come back to this one with your name and PIN.': '¿Ir a otra partida? Podrás volver a esta con tu nombre y tu PIN.',
+  'Link copied.': 'Enlace copiado.', 'Something went wrong.': 'Algo ha salido mal.', 'That didn’t go through. Try again.': 'No ha llegado. Inténtalo otra vez.', 'Lost touch with the game. Still trying.': 'Se ha perdido la conexión con la partida. Seguimos intentándolo.', 'The game server didn’t answer. Check the connection.': 'El servidor no contesta. Comprueba la conexión.'
+};
